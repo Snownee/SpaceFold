@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -179,10 +180,10 @@ public class SimulationIngredient implements CustomIngredient {
 		}
 
 		public boolean test(SimulationResult result) {
-			double value;
+			double value = 0;
 			if (target.orElse(Target.ENERGY) == Target.TIER) {
 				value = result.tier();
-			} else {
+			} else if (direction.isPresent()) {
 				SimulationResult.Rates rates = direction.get() == Io.INPUT ? result.inputs() : result.outputs();
 				if (item.isPresent()) {
 					Ingredient ingredient = item.get();
@@ -204,11 +205,9 @@ public class SimulationIngredient implements CustomIngredient {
 			return max.isEmpty() || value <= max.get();
 		}
 
-		public Component describe() {
+		public Component describe(ContextMap context) {
 			if (item.isPresent()) {
-				Component name = item.get().items().findFirst()
-						.map(holder -> new ItemStack(holder).getHoverName())
-						.orElse(Component.literal("?"));
+				Component name = item.get().display().resolveForFirstStack(context).getHoverName();
 				return Component.translatable("tip.spacefold.condition.item", directionLabel(), name, range(value -> value));
 			}
 			if (fluid.isPresent()) {

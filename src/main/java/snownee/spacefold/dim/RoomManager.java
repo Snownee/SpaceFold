@@ -426,10 +426,8 @@ public final class RoomManager {
 		if (result == null) {
 			if (level.dimension().equals(Plan.DIMENSION)) {
 				RoomManager.setPreviewSnapshot(level, room, RoomManager.captureSnapshot(level, room));
-				result = SimulationResult.previewOnly(RoomSnapshot.previewId(room));
-			} else {
-				result = SimulationResult.previewOnly(RoomSnapshot.previewId(room));
 			}
+			result = SimulationResult.previewOnly(RoomSnapshot.previewId(room));
 		}
 		return result;
 	}

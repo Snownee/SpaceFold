@@ -186,6 +186,7 @@ public final class RoomTreeGenerator {
 		return spots;
 	}
 
+	@SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 	private static void addBlock(
 			List<BlockState> palette,
 			Map<BlockState, Integer> indices,

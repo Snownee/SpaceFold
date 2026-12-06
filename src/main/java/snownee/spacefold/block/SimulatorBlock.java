@@ -140,7 +140,7 @@ public class SimulatorBlock extends HorizontalDirectionalBlock implements Entity
 	}
 
 	@Override
-	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
 		if (player instanceof ServerPlayer serverPlayer) {
 			serverPlayer.openMenu(getMenuProvider(state, level, pos));
 		}
@@ -199,8 +199,8 @@ public class SimulatorBlock extends HorizontalDirectionalBlock implements Entity
 	}
 
 	@Override
-	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-		super.setPlacedBy(level, pos, state, placer, stack);
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack itemStack) {
+		super.setPlacedBy(level, pos, state, by, itemStack);
 		if (level.isClientSide() || RoomManager.isRoomDimension(level)) {
 			return;
 		}

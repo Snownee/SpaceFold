@@ -97,7 +97,7 @@ public class SimulatorMenu extends AbstractContainerMenu {
 	}
 
 	@Override
-	public ItemStack quickMoveStack(Player player, int index) {
+	public ItemStack quickMoveStack(Player player, int slotIndex) {
 		return ItemStack.EMPTY;
 	}
 

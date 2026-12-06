@@ -42,7 +42,7 @@ public final class PaintAtlas {
 	private final Set<Long> dirtySections = ConcurrentHashMap.newKeySet();
 	private final @Nullable Slot[] grid = new Slot[SLOTS];
 
-	private volatile int version;
+	private int version;
 	private boolean fullRemesh;
 	private long tickCounter;
 	private boolean ready;

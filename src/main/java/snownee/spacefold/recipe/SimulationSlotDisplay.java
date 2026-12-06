@@ -43,7 +43,7 @@ public record SimulationSlotDisplay(SlotDisplay base, List<Condition> conditions
 				|| conditions.isEmpty()) {
 			return base.resolve(context, factory);
 		}
-		List<Component> lines = conditions.stream().map(Condition::describe).toList();
+		List<Component> lines = conditions.stream().map($ -> $.describe(context)).toList();
 		return base.resolve(context, SlotDisplay.ItemStackContentsFactory.INSTANCE).map(stack -> {
 			ItemStack copy = stack.copy();
 			copy.set(DataComponents.LORE, new ItemLore(lines));

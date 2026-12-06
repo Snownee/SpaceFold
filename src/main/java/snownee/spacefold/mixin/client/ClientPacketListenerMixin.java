@@ -1,5 +1,6 @@
 package snownee.spacefold.mixin.client;
 
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -19,7 +20,7 @@ import snownee.spacefold.dim.RoomManager;
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
 	@Shadow
-	private LevelLoadTracker levelLoadTracker;
+	private @Nullable LevelLoadTracker levelLoadTracker;
 
 	@Unique
 	private boolean spacefold$skipLoadingScreen;

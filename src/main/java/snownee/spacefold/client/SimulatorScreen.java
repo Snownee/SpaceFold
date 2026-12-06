@@ -163,12 +163,12 @@ public class SimulatorScreen extends Screen implements MenuAccess<SimulatorMenu>
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (rotating) {
-			previewYaw += (float) dragX * 1.5F;
+			previewYaw += (float) dx * 1.5F;
 			return true;
 		}
-		return super.mouseDragged(event, dragX, dragY);
+		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
