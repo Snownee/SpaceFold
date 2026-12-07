@@ -10,7 +10,6 @@ import snownee.kiwi.network.KiwiPacket;
 import snownee.kiwi.network.PayloadContext;
 import snownee.kiwi.network.PlayPacketHandler;
 import snownee.spacefold.SpaceFold;
-import snownee.spacefold.client.PreviewCache;
 import snownee.spacefold.dim.RoomSnapshot;
 
 @KiwiPacket
@@ -42,7 +41,7 @@ public record SSnapshotPacket(int id, @Nullable RoomSnapshot snapshot) implement
 
 		@Override
 		public void handle(SSnapshotPacket packet, PayloadContext context) {
-			context.execute(() -> PreviewCache.accept(packet.id(), packet.snapshot()));
+			context.execute(() -> ClientPacketHandlers.snapshot(packet));
 		}
 
 		@Override

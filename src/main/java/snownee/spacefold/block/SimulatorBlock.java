@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -47,7 +46,6 @@ import snownee.spacefold.dim.SimulationResult;
 import snownee.spacefold.menu.SimulatorMenu;
 
 public class SimulatorBlock extends HorizontalDirectionalBlock implements EntityBlock {
-	public static final MapCodec<SimulatorBlock> CODEC = simpleCodec(SimulatorBlock::new);
 	private static final BlockState RESPAWN_ANCHOR = Blocks.RESPAWN_ANCHOR.defaultBlockState().setValue(RespawnAnchorBlock.CHARGE, 4);
 
 	public SimulatorBlock(BlockBehaviour.Properties properties) {
@@ -100,10 +98,6 @@ public class SimulatorBlock extends HorizontalDirectionalBlock implements Entity
 		}
 	}
 
-	@Override
-	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {

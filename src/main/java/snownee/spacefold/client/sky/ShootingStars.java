@@ -1,8 +1,8 @@
 package snownee.spacefold.client.sky;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -10,17 +10,18 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -74,11 +75,6 @@ public final class ShootingStars {
 	private static final int HEAD_RGB = 0xCFE4FF;
 	/** 每颗流星用一个四边形（2 个三角形 = 4 个顶点）绘制。 */
 	private static final int VERTICES_PER_METEOR = 4;
-	/** 同一时刻可能存在的最大流星数（等价于可能生成流星的刻数），用于预分配顶点缓冲。 */
-	private static final int MAX_METEORS = LIFETIME_TICKS + 1;
-
-	/** 复用型顶点缓冲，按最大用量一次性分配，避免每帧创建/销毁 GPU 缓冲。 */
-	private static @Nullable GpuBuffer vertexBuffer;
 
 	private ShootingStars() {
 	}
@@ -88,9 +84,10 @@ public final class ShootingStars {
 	 * 传入的 poseStack 已经乘上相机的视角旋转（相机在天球原点），因此这里把它的矩阵并入
 	 * modelViewStack 后，流星便与星空处于同一坐标系。
 	 *
+	 * @param pass           非空时直接画进当前天空 RenderPass（世界内）；为空时自建 RenderPass（PIP）
 	 * @param starBrightness 香草星星亮度（0~1），为 0 时（白天/强光）不绘制流星
 	 */
-	public static void render(PoseStack poseStack, float starBrightness) {
+	public static void render(@Nullable RenderPass pass, PoseStack poseStack, float starBrightness) {
 		if (starBrightness <= 0.0F) {
 			return;
 		}
@@ -109,10 +106,11 @@ public final class ShootingStars {
 		Matrix4f skyInverse = new Matrix4f(poseStack.last().pose()).invert();
 
 		VertexFormat format = DefaultVertexFormat.POSITION_COLOR;
-		int capacity = format.getVertexSize() * MAX_METEORS * VERTICES_PER_METEOR;
+		// 窗口内的刻数即同时可能存在的流星数上限。
+		int capacity = format.getVertexSize() * (LIFETIME_TICKS + 1) * VERTICES_PER_METEOR;
 
 		try (ByteBufferBuilder byteBufferBuilder = ByteBufferBuilder.exactlySized(capacity)) {
-			BufferBuilder builder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.TRIANGLE_FAN, format);
+			BufferBuilder builder = new BufferBuilder(byteBufferBuilder, PrimitiveTopology.TRIANGLE_FAN, format);
 			int quadCount = 0;
 			// 只有寿命窗口内的"刻"才可能有活跃流星，逐刻回看即可（确定性、无状态）。
 			for (long bucket = nowTick - LIFETIME_TICKS; bucket <= nowTick; bucket++) {
@@ -191,10 +189,11 @@ public final class ShootingStars {
 			}
 
 			try (MeshData mesh = builder.buildOrThrow()) {
-				GpuBuffer buffer = vertexBuffer();
-				RenderSystem.getDevice()
+				// 顶点是本帧临时数据，交给瞬时内存按帧轮换，避免改写 GPU 仍在读取的缓冲。
+				GpuBufferSlice vertices = RenderSystem.getDevice()
 						.createCommandEncoder()
-						.writeToBuffer(buffer.slice(0L, mesh.vertexBuffer().remaining()), mesh.vertexBuffer());
+						.transientMemory()
+						.uploadGpu(mesh.vertexBuffer(), 4L, GpuBuffer.USAGE_VERTEX);
 
 				// 把 poseStack 对应的相机旋转并入 model-view；天空 pass 内没有 SubmitNodeCollector，
 				// 只能用原始 RenderPass 绘制。
@@ -202,24 +201,35 @@ public final class ShootingStars {
 				modelViewStack.pushMatrix();
 				modelViewStack.mul(poseStack.last().pose());
 				GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
-						.writeTransform(modelViewStack, new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
-				GpuTextureView colorTexture = SkyTarget.color(minecraft);
-				GpuTextureView depthTexture = SkyTarget.depth(minecraft);
-				try (RenderPass renderPass = RenderSystem.getDevice()
-						.createCommandEncoder()
-						.createRenderPass(() -> "SpaceFold shooting stars", colorTexture, OptionalInt.empty(), depthTexture, OptionalDouble.empty())) {
-					// SUNRISE_SUNSET：POSITION_COLOR + TRIANGLE_FAN + 半透明混合、无深度状态，
-					// 正好用于顶点色渐隐的流星；TRIANGLE_FAN 每颗独立 draw。
-					renderPass.setPipeline(RenderPipelines.SUNRISE_SUNSET);
-					RenderSystem.bindDefaultUniforms(renderPass);
-					renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-					renderPass.setVertexBuffer(0, buffer);
-					for (int i = 0; i < quadCount; i++) {
-						renderPass.draw(i * VERTICES_PER_METEOR, VERTICES_PER_METEOR);
+						.writeTransform(new Matrix4f(modelViewStack), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
+				try {
+					if (pass != null) {
+						draw(pass, dynamicTransforms, vertices, quadCount);
+						return;
 					}
+					GpuTextureView colorTexture = SkyTarget.color(minecraft);
+					GpuTextureView depthTexture = SkyTarget.depth(minecraft);
+					try (RenderPass renderPass = RenderSystem.getDevice()
+							.createCommandEncoder()
+							.createRenderPass(() -> "SpaceFold shooting stars", colorTexture, Optional.empty(), depthTexture, OptionalDouble.empty())) {
+						draw(renderPass, dynamicTransforms, vertices, quadCount);
+					}
+				} finally {
+					modelViewStack.popMatrix();
 				}
-				modelViewStack.popMatrix();
 			}
+		}
+	}
+
+	private static void draw(RenderPass renderPass, GpuBufferSlice dynamicTransforms, GpuBufferSlice vertices, int quadCount) {
+		// SUNRISE_SUNSET：POSITION_COLOR + TRIANGLE_FAN + 半透明混合、无深度状态，
+		// 正好用于顶点色渐隐的流星；TRIANGLE_FAN 每颗独立 draw。
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SUNRISE_SUNSET));
+		RenderSystem.bindDefaultUniforms(renderPass);
+		renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+		renderPass.setVertexBuffer(0, vertices);
+		for (int i = 0; i < quadCount; i++) {
+			renderPass.draw(VERTICES_PER_METEOR, 1, i * VERTICES_PER_METEOR, 0);
 		}
 	}
 
@@ -238,16 +248,6 @@ public final class ShootingStars {
 
 	private static void addVertex(BufferBuilder builder, Vector3f position, int color) {
 		builder.addVertex(position.x, position.y, position.z).setColor(color);
-	}
-
-	/** 懒加载复用顶点缓冲：usage = VERTEX | COPY_DST，容量按最大流星数预留。 */
-	private static GpuBuffer vertexBuffer() {
-		if (vertexBuffer == null) {
-			int size = DefaultVertexFormat.POSITION_COLOR.getVertexSize() * MAX_METEORS * VERTICES_PER_METEOR;
-			vertexBuffer = RenderSystem.getDevice()
-					.createBuffer(() -> "SpaceFold shooting star vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, size);
-		}
-		return vertexBuffer;
 	}
 
 	/** SplitMix64 哈希：把"刻"映射为一个稳定的 64 位种子。 */

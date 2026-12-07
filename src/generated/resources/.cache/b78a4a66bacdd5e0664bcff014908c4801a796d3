@@ -1,4 +1,6 @@
-// 26.1.2	-999999999-01-01T00:00:00	Space Fold/Tags for minecraft:block
+// 26.3	-999999999-01-01T00:00:00	Space Fold/Tags for minecraft:block
+1b02bfc5c20feb80d0b6f819e5d6554faedaea35 data/minecraft/tags/block/blocks_motion_no_leaves.json
+aa8cf44982487bfdad6c269783f91df97dcb637b data/minecraft/tags/block/dangerous_for_teleportation.json
 2d9e9e84953521c30a3e9d322b2d9bd6460b6408 data/minecraft/tags/block/dragon_immune.json
 c9be9bec534ec099434f7153e6f93254012ed682 data/minecraft/tags/block/mineable/pickaxe.json
 9b194d3b478a6858536e784848687fb4541f4fb4 data/minecraft/tags/block/needs_diamond_tool.json

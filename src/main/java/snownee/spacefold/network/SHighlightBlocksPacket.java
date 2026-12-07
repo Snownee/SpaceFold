@@ -11,7 +11,6 @@ import snownee.kiwi.network.KiwiPacket;
 import snownee.kiwi.network.PayloadContext;
 import snownee.kiwi.network.PlayPacketHandler;
 import snownee.spacefold.SpaceFold;
-import snownee.spacefold.client.particle.CubeParticleHighlighter;
 
 @KiwiPacket
 public record SHighlightBlocksPacket(List<BlockPos> positions, int color, int life) implements CustomPacketPayload {
@@ -31,7 +30,7 @@ public record SHighlightBlocksPacket(List<BlockPos> positions, int color, int li
 
 		@Override
 		public void handle(SHighlightBlocksPacket packet, PayloadContext context) {
-			context.execute(() -> CubeParticleHighlighter.highlight(packet.positions(), packet.color(), packet.life()));
+			context.execute(() -> ClientPacketHandlers.highlightBlocks(packet));
 		}
 
 		@Override

@@ -9,15 +9,18 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.util.Mth;
 import snownee.spacefold.client.sky.FogVolume;
 import snownee.spacefold.client.sky.ShootingStars;
+import snownee.spacefold.client.sky.SkyTarget;
 import snownee.spacefold.client.sky.StarField;
+import snownee.spacefold.mixin.client.PictureInPictureRendererAccessor;
 
 /**
  * 把房间维度（plan / simulate）的空旷夜空渲染成一块 GUI 背景：深空底色 + 星空 + 体积雾 + 流星。
@@ -47,8 +50,7 @@ public class RoomSkyRenderer extends PictureInPictureRenderer<RoomSkyRenderState
 	private final ProjectionMatrixBuffer projectionBuffer = new ProjectionMatrixBuffer("spacefold room sky");
 	private final Matrix4f projectionMatrix = new Matrix4f();
 
-	public RoomSkyRenderer(MultiBufferSource.BufferSource bufferSource) {
-		super(bufferSource);
+	public RoomSkyRenderer() {
 	}
 
 	@Override
@@ -57,7 +59,19 @@ public class RoomSkyRenderer extends PictureInPictureRenderer<RoomSkyRenderState
 	}
 
 	@Override
-	protected void renderToTexture(RoomSkyRenderState state, PoseStack poseStack) {
+	protected void renderToTexture(RoomSkyRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
+		PictureInPictureRendererAccessor accessor = (PictureInPictureRendererAccessor) (Object) this;
+		GpuTextureView colorTexture = Objects.requireNonNull(accessor.spacefold$textureView());
+		GpuTextureView depthTexture = Objects.requireNonNull(accessor.spacefold$depthTextureView());
+		SkyTarget.setOverride(colorTexture, depthTexture);
+		try {
+			renderSky(state);
+		} finally {
+			SkyTarget.clearOverride();
+		}
+	}
+
+	private void renderSky(RoomSkyRenderState state) {
 		float progress = Mth.clamp(state.progress(), 0.0F, 1.0F);
 		float fovProgress = Mth.clamp(state.fovProgress(), 0.0F, 1.0F);
 		int width = state.x1() - state.x0();
@@ -68,37 +82,41 @@ public class RoomSkyRenderer extends PictureInPictureRenderer<RoomSkyRenderState
 				width / (float) height,
 				Z_NEAR,
 				Z_FAR,
-				RenderSystem.getDevice().isZZeroToOne());
-		RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(projectionMatrix), ProjectionType.PERSPECTIVE);
+				RenderSystem.getDevice().getDeviceInfo().isZZeroToOne());
 
+		RenderSystem.backupProjectionMatrix();
 		Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
 		modelViewStack.pushMatrix();
-		modelViewStack.identity();
+		try {
+			RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(projectionMatrix), ProjectionType.PERSPECTIVE);
+			modelViewStack.identity();
 
-		Minecraft minecraft = Minecraft.getInstance();
-		double time = Objects.requireNonNull(minecraft.level).getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		// 先把时间对自转周期取模，避免 gameTime 很大时 float 精度不足导致角度停滞。
-		double driftPeriod = Mth.TWO_PI / STAR_DRIFT_RADIANS_PER_TICK;
-		float starDrift = (float) (time % driftPeriod * STAR_DRIFT_RADIANS_PER_TICK);
-		float brightness = STAR_BRIGHTNESS * progress;
+			Minecraft minecraft = Minecraft.getInstance();
+			double time = Objects.requireNonNull(minecraft.level).getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			// 先把时间对自转周期取模，避免 gameTime 很大时 float 精度不足导致角度停滞。
+			double driftPeriod = Mth.TWO_PI / STAR_DRIFT_RADIANS_PER_TICK;
+			float starDrift = (float) (time % driftPeriod * STAR_DRIFT_RADIANS_PER_TICK);
+			float brightness = STAR_BRIGHTNESS * progress;
 
-		// 整片夜空统一偏航：空闲自转为星空自转的 1/4 速度，再叠加平移带来的小幅旋转。
-		float skyRotation = starDrift * 0.25F + state.rotation();
-		PoseStack starPose = new PoseStack();
-		starPose.mulPose(Axis.YP.rotation(skyRotation));
-		// 底色预乘 alpha 随 progress 淡入：开屏时天空透明，世界可见，随进度交叉淡入到虚空色。
-		int clearColor = (Math.round(progress * 255.0F) << 24)
-				| (Math.round((SKY_RGB >> 16 & 0xFF) * progress) << 16)
-				| (Math.round((SKY_RGB >> 8 & 0xFF) * progress) << 8)
-				| Math.round((SKY_RGB & 0xFF) * progress);
-		StarField.render(starPose, brightness, clearColor);
+			// 整片夜空统一偏航：空闲自转为星空自转的 1/4 速度，再叠加平移带来的小幅旋转。
+			float skyRotation = starDrift * 0.25F + state.rotation();
+			PoseStack starPose = new PoseStack();
+			starPose.rotate(Axis.YP, skyRotation);
+			// 底色预乘 alpha 随 progress 淡入：开屏时天空透明，世界可见，随进度交叉淡入到虚空色。
+			int clearColor = (Math.round(progress * 255.0F) << 24)
+					| (Math.round((SKY_RGB >> 16 & 0xFF) * progress) << 16)
+					| (Math.round((SKY_RGB >> 8 & 0xFF) * progress) << 8)
+					| Math.round((SKY_RGB & 0xFF) * progress);
+			StarField.render(null, starPose, brightness, clearColor);
 
-		PoseStack skyPose = new PoseStack();
-		skyPose.mulPose(Axis.YP.rotation(skyRotation));
-		FogVolume.render(skyPose, progress);
-		ShootingStars.render(skyPose, brightness);
-
-		modelViewStack.popMatrix();
+			PoseStack skyPose = new PoseStack();
+			skyPose.rotate(Axis.YP, skyRotation);
+			FogVolume.render(null, skyPose, progress);
+			ShootingStars.render(null, skyPose, brightness);
+		} finally {
+			modelViewStack.popMatrix();
+			RenderSystem.restoreProjectionMatrix();
+		}
 	}
 
 	@Override

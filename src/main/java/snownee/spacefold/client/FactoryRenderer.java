@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -72,7 +72,7 @@ public class FactoryRenderer implements BlockEntityRenderer<FactoryBlockEntity, 
 			Vec3 cameraPosition,
 			ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTicks, cameraPosition, breakProgress);
-		state.item.entityType = EntityType.ITEM;
+		state.item.entityType = EntityTypes.ITEM;
 		ItemStack item = blockEntity.getItem(FactoryBlockEntity.TEMPLATE_SLOT);
 		if (item.isEmpty()) {
 			return;

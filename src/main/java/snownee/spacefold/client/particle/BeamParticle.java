@@ -8,7 +8,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class BeamParticle extends Particle {
-	public static final ParticleRenderType RENDER_TYPE = new ParticleRenderType("spacefold:beam");
+	public static final ParticleRenderType RENDER_TYPE = new ParticleRenderType("spacefold:beam", "beam");
 
 	public static final int COLOR = 0xFFFFFF;
 	private static final float BASE_ALPHA = 0.5F;

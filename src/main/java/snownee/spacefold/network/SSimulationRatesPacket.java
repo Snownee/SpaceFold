@@ -15,7 +15,6 @@ import snownee.kiwi.network.KiwiPacket;
 import snownee.kiwi.network.PayloadContext;
 import snownee.kiwi.network.PlayPacketHandler;
 import snownee.spacefold.SpaceFold;
-import snownee.spacefold.client.SimulationHud;
 
 @KiwiPacket
 public record SSimulationRatesPacket(int progress, Section inputs, Section outputs) implements CustomPacketPayload {
@@ -65,7 +64,7 @@ public record SSimulationRatesPacket(int progress, Section inputs, Section outpu
 
 		@Override
 		public void handle(SSimulationRatesPacket packet, PayloadContext context) {
-			context.execute(() -> SimulationHud.accept(packet));
+			context.execute(() -> ClientPacketHandlers.simulationRates(packet));
 		}
 
 		@Override

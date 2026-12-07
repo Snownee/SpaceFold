@@ -2,7 +2,6 @@ package snownee.spacefold.block;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -32,7 +31,6 @@ import snownee.spacefold.block.entity.FactoryBlockEntity;
 import snownee.spacefold.menu.FactoryMenu;
 
 public class FactoryBlock extends Block implements EntityBlock {
-	public static final MapCodec<FactoryBlock> CODEC = simpleCodec(FactoryBlock::new);
 	public static final VoxelShape SHAPE = Shapes.or(
 			Block.column(16, 12, 16),
 			Block.column(8, 2, 12),
@@ -43,10 +41,6 @@ public class FactoryBlock extends Block implements EntityBlock {
 		super(properties.strength(1.5F));
 	}
 
-	@Override
-	protected MapCodec<? extends Block> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {

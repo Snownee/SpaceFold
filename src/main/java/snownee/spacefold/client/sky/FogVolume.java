@@ -1,8 +1,8 @@
 package snownee.spacefold.client.sky;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -10,25 +10,27 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
@@ -54,15 +56,16 @@ public final class FogVolume {
 	 * 自定义管线：POSITION_TEX_COLOR + 半透明混合、只测深度不写深度、不剔除 + 一张贴图。
 	 */
 	public static final RenderPipeline PIPELINE = RenderPipelines.register(
-			RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+			RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 					.withLocation(SpaceFold.id("pipeline/spacefold_fog"))
 					.withVertexShader("core/position_tex_color")
 					.withFragmentShader("core/position_tex_color")
-					.withSampler("Sampler0")
+					.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
 					.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
 					.withCull(false)
-					.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
-					.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+					.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+					.withPrimitiveTopology(PrimitiveTopology.QUADS)
+					.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
 					.build()
 	);
 	private static final Identifier TEXTURE = SpaceFold.id("textures/environment/fog.png");
@@ -112,6 +115,7 @@ public final class FogVolume {
 	 */
 	private static @Nullable GpuBuffer vertexBuffer;
 	private static @Nullable GpuBuffer indexBuffer;
+	private static @Nullable AbstractTexture texture;
 	private static boolean built;
 
 	private FogVolume() {
@@ -124,15 +128,29 @@ public final class FogVolume {
 	}
 
 	/**
-	 * 由 {@code mixin.client.SkyRendererMixin} 在 {@code SkyRenderer.renderSunMoonAndStars} 的 TAIL 调用。
-	 * 传入的 poseStack 此时是单位矩阵，因此只需并入 model-view 的相机视角旋转即可。
-	 *
-	 * @param alpha 整体不透明度（0~1），乘进 ColorModulator 用于淡入淡出
+	 * 必须在 RenderPass 之外调用：贴图上传会占用共享 CommandEncoder，在 pass 内会触发 IllegalStateException。
 	 */
-	public static void render(PoseStack poseStack, float alpha) {
+	public static void ensureTexture() {
+		if (texture == null) {
+			texture = Minecraft.getInstance().getTextureManager().getTexture(TEXTURE);
+		}
+	}
+
+	public static void ensureBuilt() {
 		if (!built) {
 			build();
 		}
+	}
+
+	/**
+	 * 由 {@code mixin.client.SkyRendererMixin} 在 {@code SkyRenderer.renderSunMoonAndStars} 的 TAIL 调用。
+	 * 传入的 poseStack 此时是单位矩阵，因此只需并入 model-view 的相机视角旋转即可。
+	 *
+	 * @param pass  非空时直接画进当前天空 RenderPass（世界内）；为空时自建 RenderPass（PIP）
+	 * @param alpha 整体不透明度（0~1），乘进 ColorModulator 用于淡入淡出
+	 */
+	public static void render(@Nullable RenderPass pass, PoseStack poseStack, float alpha) {
+		ensureBuilt();
 
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = Objects.requireNonNull(minecraft.level);
@@ -143,9 +161,14 @@ public final class FogVolume {
 		modelViewStack.mul(poseStack.last().pose());
 		modelViewStack.rotateY(drift);
 		GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
-				.writeTransform(modelViewStack, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), new Matrix4f());
+				.writeTransform(new Matrix4f(modelViewStack), new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), new Matrix4f());
+		AbstractTexture texture = Objects.requireNonNull(FogVolume.texture);
 
-		AbstractTexture texture = minecraft.getTextureManager().getTexture(TEXTURE);
+		if (pass != null) {
+			draw(pass, dynamicTransforms, texture);
+			modelViewStack.popMatrix();
+			return;
+		}
 		GpuTextureView colorTexture = SkyTarget.color(minecraft);
 		GpuTextureView depthTexture = SkyTarget.depth(minecraft);
 		try (
@@ -154,18 +177,22 @@ public final class FogVolume {
 						.createRenderPass(
 								() -> "SpaceFold fog volume",
 								colorTexture,
-								OptionalInt.empty(),
+								Optional.empty(),
 								depthTexture,
 								OptionalDouble.empty())) {
-			renderPass.setPipeline(PIPELINE);
-			RenderSystem.bindDefaultUniforms(renderPass);
-			renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-			renderPass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
-			renderPass.setVertexBuffer(0, Objects.requireNonNull(vertexBuffer));
-			renderPass.setIndexBuffer(Objects.requireNonNull(indexBuffer), RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type());
-			renderPass.drawIndexed(0, 0, SPRITE_COUNT * 6, 1);
+			draw(renderPass, dynamicTransforms, texture);
 		}
 		modelViewStack.popMatrix();
+	}
+
+	private static void draw(RenderPass renderPass, GpuBufferSlice dynamicTransforms, AbstractTexture texture) {
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
+		RenderSystem.bindDefaultUniforms(renderPass);
+		renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+		renderPass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
+		renderPass.setVertexBuffer(0, Objects.requireNonNull(vertexBuffer).slice());
+		renderPass.setIndexBuffer(Objects.requireNonNull(indexBuffer), RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).type());
+		renderPass.drawIndexed(SPRITE_COUNT * 6, 1, 0, 0, 0);
 	}
 
 	/**
@@ -175,7 +202,7 @@ public final class FogVolume {
 		VertexFormat format = DefaultVertexFormat.POSITION_TEX_COLOR;
 		int capacity = format.getVertexSize() * SPRITE_COUNT * VERTICES_PER_SPRITE;
 		try (ByteBufferBuilder byteBufferBuilder = ByteBufferBuilder.exactlySized(capacity)) {
-			BufferBuilder builder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.QUADS, format);
+			BufferBuilder builder = new BufferBuilder(byteBufferBuilder, PrimitiveTopology.QUADS, format);
 			for (int i = 0; i < SPRITE_COUNT; i++) {
 				RandomSource random = RandomSource.create(mix(i));
 				float azimuth = random.nextFloat() * Mth.TWO_PI;
@@ -210,7 +237,7 @@ public final class FogVolume {
 								mesh.vertexBuffer());
 			}
 		}
-		indexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).getBuffer(SPRITE_COUNT * 6);
+		indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(SPRITE_COUNT * 6);
 		built = true;
 	}
 

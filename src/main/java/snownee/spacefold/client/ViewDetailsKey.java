@@ -41,8 +41,8 @@ public final class ViewDetailsKey {
 
 	public static boolean isDown() {
 		InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(Objects.requireNonNull(KEY));
-		if (key.getType() == InputConstants.Type.KEYSYM) {
-			return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key.getValue());
+		if (key.getType() == InputConstants.Type.KEYBOARD) {
+			return InputConstants.isKeyDown(key.getValue());
 		}
 		return KEY.isDown();
 	}
@@ -56,7 +56,7 @@ public final class ViewDetailsKey {
 
 	public static void tick(@Nullable Slot hoveredSlot) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (hoveredSlot != null && minecraft.screen instanceof FactoryScreen factoryScreen &&
+		if (hoveredSlot != null && minecraft.gui.screen() instanceof FactoryScreen factoryScreen &&
 				hoveredSlot.index == FactoryBlockEntity.TEMPLATE_SLOT) {
 			if (hoveredSlot.getItem().isEmpty()) {
 				holdStart = -1;
@@ -93,7 +93,7 @@ public final class ViewDetailsKey {
 					? hoveredSlot.getContainerSlot()
 					: -1;
 			Objects.requireNonNull(minecraft.player).closeContainer();
-			minecraft.setScreen(new DetailsScreen(
+			minecraft.setScreenAndShow(new DetailsScreen(
 					SViewDetailsPacket.entriesFrom(stack),
 					false,
 					SViewDetailsPacket.snapshotIdFrom(stack),

@@ -1,0 +1,12 @@
+{
+  "values": [
+    "spacefold:chamber_wall",
+    "spacefold:chamber_window",
+    "spacefold:interface",
+    "spacefold:interface_window",
+    "spacefold:simulator",
+    "spacefold:repeater",
+    "spacefold:factory",
+    "spacefold:simulation_redstone"
+  ]
+}

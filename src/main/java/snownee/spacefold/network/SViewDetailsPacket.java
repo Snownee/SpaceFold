@@ -2,10 +2,8 @@ package snownee.spacefold.network;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,7 +14,6 @@ import snownee.kiwi.network.PayloadContext;
 import snownee.kiwi.network.PlayPacketHandler;
 import snownee.spacefold.CoreModule;
 import snownee.spacefold.SpaceFold;
-import snownee.spacefold.client.DetailsScreen;
 import snownee.spacefold.dim.SimulationResult;
 
 @KiwiPacket
@@ -63,16 +60,7 @@ public record SViewDetailsPacket(List<Entry> entries, boolean showProgress, int 
 
 		@Override
 		public void handle(SViewDetailsPacket packet, PayloadContext context) {
-			context.execute(() -> {
-				Minecraft minecraft = Minecraft.getInstance();
-				Objects.requireNonNull(minecraft.player).closeContainer();
-				minecraft.setScreen(new DetailsScreen(
-						packet.entries(),
-						packet.showProgress(),
-						packet.snapshotId(),
-						-1,
-						packet.stack()));
-			});
+			context.execute(() -> ClientPacketHandlers.openDetails(packet));
 		}
 
 		@Override

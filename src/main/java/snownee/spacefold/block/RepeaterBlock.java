@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,7 +46,6 @@ import snownee.spacefold.paint.FacingRotation;
 import snownee.spacefold.paint.RepeaterPaints;
 
 public class RepeaterBlock extends DirectionalBlock implements EntityBlock, IKiwiBlock {
-	public static final MapCodec<RepeaterBlock> CODEC = simpleCodec(RepeaterBlock::new);
 
 	public RepeaterBlock(BlockBehaviour.Properties properties) {
 		super(properties.strength(1.5F));
@@ -89,10 +87,6 @@ public class RepeaterBlock extends DirectionalBlock implements EntityBlock, IKiw
 		return stack;
 	}
 
-	@Override
-	protected MapCodec<? extends DirectionalBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public Component getName(ItemStack stack) {

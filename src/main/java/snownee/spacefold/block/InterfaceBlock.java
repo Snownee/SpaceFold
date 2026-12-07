@@ -2,7 +2,6 @@ package snownee.spacefold.block;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -16,16 +15,11 @@ import snownee.spacefold.block.entity.InterfaceBlockEntity;
 import snownee.spacefold.dim.Simulate;
 
 public class InterfaceBlock extends ChamberWallBlock implements EntityBlock {
-	public static final MapCodec<InterfaceBlock> CODEC = simpleCodec(InterfaceBlock::new);
 
 	public InterfaceBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 	}
 
-	@Override
-	protected MapCodec<? extends InterfaceBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {

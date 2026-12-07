@@ -2,7 +2,6 @@ package snownee.spacefold.block;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +26,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import snownee.spacefold.SpaceFoldClientConfig;
 
 public class ChamberWallBlock extends DirectionalBlock {
-	public static final MapCodec<ChamberWallBlock> CODEC = simpleCodec(ChamberWallBlock::new);
 
 	public ChamberWallBlock(BlockBehaviour.Properties properties) {
 		super(configure(properties));
@@ -42,15 +40,11 @@ public class ChamberWallBlock extends DirectionalBlock {
 				.dynamicShape()
 				.forceSolidOn()
 				.isSuffocating(Blocks::never)
-				.isViewBlocking(Blocks::never)
-				.pushReaction(PushReaction.BLOCK)
+				.isViewBlocking((state, level, pos, box) -> false)
+				.pushReaction(PushReaction.IMMOVEABLE)
 				.noTerrainParticles();
 	}
 
-	@Override
-	protected MapCodec<? extends DirectionalBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	protected int getLightDampening(BlockState state) {

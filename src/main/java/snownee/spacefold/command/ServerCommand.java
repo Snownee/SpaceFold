@@ -17,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.item.ItemStack;
@@ -96,7 +97,7 @@ public final class ServerCommand {
 		tag.putInt("room", room);
 		stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(CoreModule.SIMULATOR_BE.get(), tag));
 		if (!player.getInventory().add(stack)) {
-			player.drop(stack, false);
+			player.drop(stack, false, Prediction.SERVER_ONLY);
 		}
 		player.sendSystemMessage(Component.translatable("command.spacefold.gen_rooms.success", n, result.rootId(), room));
 		return 1;

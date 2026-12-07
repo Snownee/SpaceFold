@@ -79,8 +79,8 @@ public class BeamParticleRenderState implements ParticleGroupRenderState {
 			float len = (float) length;
 			poseStack.pushPose();
 			poseStack.translate((float) tx, (float) ty, (float) tz);
-			poseStack.mulPose(align);
-			poseStack.mulPose(Axis.YP.rotation(roll));
+			poseStack.rotate(align);
+			poseStack.rotate(Axis.YP, roll);
 			submitNodeCollector.submitCustomGeometry(
 					poseStack, BeamRenderType.TYPE, (pose, buffer) -> pyramid(pose, buffer, outerArgb, len, OUTER_HALF));
 			submitNodeCollector.submitCustomGeometry(

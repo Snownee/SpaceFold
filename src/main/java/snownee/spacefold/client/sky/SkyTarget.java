@@ -2,8 +2,7 @@ package snownee.spacefold.client.sky;
 
 import java.util.Objects;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import net.minecraft.client.Minecraft;
 
@@ -12,18 +11,31 @@ import net.minecraft.client.Minecraft;
  * 在 GUI 的 picture-in-picture 渲染中 override 指向离屏纹理，天空便画进该纹理。
  */
 public final class SkyTarget {
+	private static GpuTextureView overrideColor;
+	private static GpuTextureView overrideDepth;
+
 	private SkyTarget() {
 	}
 
+	public static void setOverride(GpuTextureView color, GpuTextureView depth) {
+		overrideColor = color;
+		overrideDepth = depth;
+	}
+
+	public static void clearOverride() {
+		overrideColor = null;
+		overrideDepth = null;
+	}
+
 	public static GpuTextureView color(Minecraft minecraft) {
-		return RenderSystem.outputColorTextureOverride != null
-				? RenderSystem.outputColorTextureOverride
-				: Objects.requireNonNull(minecraft.getMainRenderTarget().getColorTextureView());
+		return overrideColor != null
+				? overrideColor
+				: Objects.requireNonNull(minecraft.gameRenderer.mainRenderTarget().getColorTextureView());
 	}
 
 	public static GpuTextureView depth(Minecraft minecraft) {
-		return RenderSystem.outputDepthTextureOverride != null
-				? RenderSystem.outputDepthTextureOverride
-				: Objects.requireNonNull(minecraft.getMainRenderTarget().getDepthTextureView());
+		return overrideDepth != null
+				? overrideDepth
+				: Objects.requireNonNull(minecraft.gameRenderer.mainRenderTarget().getDepthTextureView());
 	}
 }

@@ -3,6 +3,8 @@ package snownee.spacefold.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,7 +19,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import snownee.jade.gui.config.SmoothScrollableList;
+import snownee.jade.gui.SmoothScrollableList;
 import snownee.kiwi.loader.Platform;
 import snownee.spacefold.compat.jade.JadeCompat;
 import snownee.spacefold.network.SViewDetailsPacket;
@@ -204,9 +206,9 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 			if (!isOverIcon(event.x(), event.y())) {
 				return false;
 			}
-			if (event.button() == 1) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 				lookup(true);
-			} else if (event.button() == 0) {
+			} else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				armed = true;
 			} else {
 				return false;
@@ -222,7 +224,7 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 
 		@Override
 		public boolean mouseReleased(MouseButtonEvent event) {
-			boolean fire = armed && event.button() == 0 && isOverIcon(event.x(), event.y());
+			boolean fire = armed && event.button() == InputConstants.MOUSE_BUTTON_LEFT && isOverIcon(event.x(), event.y());
 			armed = false;
 			if (fire) {
 				lookup(false);

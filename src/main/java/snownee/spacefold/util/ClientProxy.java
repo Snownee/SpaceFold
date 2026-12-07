@@ -61,6 +61,7 @@ import snownee.spacefold.client.particle.CubeRenderType;
 import snownee.spacefold.client.room.RoomSkyRenderer;
 import snownee.spacefold.client.room.VoxelRoomRenderer;
 import snownee.spacefold.client.sky.FogVolume;
+import snownee.spacefold.client.sky.StarField;
 import snownee.spacefold.command.ClientCommand;
 import snownee.spacefold.dim.SimulationResult;
 
@@ -145,9 +146,14 @@ public class ClientProxy implements ClientModInitializer {
 		ClientTooltipComponentCallback.EVENT.register(component -> component instanceof SimulationTooltip tooltip
 				? new ClientSimulationTooltip(tooltip)
 				: null);
-		PictureInPictureRendererRegistry.register(context -> new VoxelRoomRenderer(context.bufferSource()));
-		PictureInPictureRendererRegistry.register(context -> new RoomSkyRenderer(context.bufferSource()));
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> VoxelRoomRenderer.clearCache());
+		PictureInPictureRendererRegistry.register(context -> new VoxelRoomRenderer());
+		PictureInPictureRendererRegistry.register(context -> new RoomSkyRenderer());
+		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+			VoxelRoomRenderer.clearCache();
+			FogVolume.ensureTexture();
+			StarField.ensureBuilt();
+			FogVolume.ensureBuilt();
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
 			VoxelRoomRenderer.clearCache();
 			PreviewCache.clear();
@@ -170,7 +176,12 @@ public class ClientProxy implements ClientModInitializer {
 				return model;
 			});
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(_ -> PaintAtlas.get().tick());
+		ClientTickEvents.END_CLIENT_TICK.register(_ -> {
+			PaintAtlas.get().tick();
+			StarField.ensureBuilt();
+			FogVolume.ensureTexture();
+			FogVolume.ensureBuilt();
+		});
 		ClientCommandRegistrationCallback.EVENT.register(ClientCommand::register);
 	}
 }

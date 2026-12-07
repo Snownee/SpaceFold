@@ -5,6 +5,8 @@ import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
@@ -52,7 +54,7 @@ public class SimulatorScreen extends Screen implements MenuAccess<SimulatorMenu>
 
 	public static void acceptResult(int containerId, @Nullable SimulationResult result) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.screen instanceof SimulatorScreen screen && screen.menu.containerId == containerId) {
+		if (minecraft.gui.screen() instanceof SimulatorScreen screen && screen.menu.containerId == containerId) {
 			screen.lastResult = result;
 			screen.updateButtons();
 			return;
@@ -155,7 +157,7 @@ public class SimulatorScreen extends Screen implements MenuAccess<SimulatorMenu>
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0 && lastResult != null && lastResult.hasSnapshot() && isOnPreview(event.x(), event.y())) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && lastResult != null && lastResult.hasSnapshot() && isOnPreview(event.x(), event.y())) {
 			rotating = true;
 			return true;
 		}

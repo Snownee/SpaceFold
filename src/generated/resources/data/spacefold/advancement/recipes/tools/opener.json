@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "spacefold:opener"
+        "recipes": "spacefold:opener"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

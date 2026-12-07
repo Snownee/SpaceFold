@@ -140,7 +140,7 @@ public final class RoomTreeGenerator {
 				}
 			}
 		}
-		BlockPos center = new BlockPos(Plan.innerPosOffset());
+		BlockPos center = BlockPos.ZERO.offset(Plan.innerPosOffset());
 		addBlock(
 				palette,
 				indices,

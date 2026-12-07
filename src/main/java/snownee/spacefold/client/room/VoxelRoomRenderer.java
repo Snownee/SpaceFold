@@ -8,35 +8,35 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.render.AltModelBlockRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.fabricmc.fabric.api.client.renderer.v1.render.ChunkSectionLayerHelper;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockModelLighter;
+import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
@@ -65,7 +65,6 @@ import snownee.spacefold.mixin.client.PictureInPictureRendererAccessor;
 
 public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderState> {
 	private static final BlockDisplayContext DISPLAY_CONTEXT = BlockDisplayContext.create();
-	private static final CardinalLighting FLAT_LIGHT = new CardinalLighting(1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F);
 	private static final int LIGHT = 0xF000F0;
 
 	private static final Int2ObjectMap<BlockEntity> BE_CACHE = new Int2ObjectOpenHashMap<>();
@@ -81,10 +80,10 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 	}
 
 	private @Nullable AltModelBlockRenderer blockRenderer;
+	private @Nullable BlockModelResolver blockModelResolver;
 	private @Nullable ContentKey cachedContentKey;
 
-	public VoxelRoomRenderer(MultiBufferSource.BufferSource bufferSource) {
-		super(bufferSource);
+	public VoxelRoomRenderer() {
 	}
 
 	@Override
@@ -118,17 +117,24 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 				state.scissorArea()));
 	}
 
+	private BlockModelResolver blockModelResolver() {
+		if (blockModelResolver == null) {
+			blockModelResolver = new BlockModelResolver(Minecraft.getInstance().getModelManager());
+		}
+		return blockModelResolver;
+	}
+
 	@Override
-	protected void renderToTexture(VoxelRoomRenderState state, PoseStack poseStack) {
+	protected void renderToTexture(VoxelRoomRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
 		cachedContentKey = contentKey(state);
 		Minecraft minecraft = Minecraft.getInstance();
 		if (blockRenderer == null) {
 			blockRenderer = Renderer.get().altModelBlockRenderer(true, true, minecraft.getBlockColors());
 		}
-		minecraft.gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
-		poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
-		poseStack.mulPose(Axis.XP.rotationDegrees(-state.pitch()));
-		poseStack.mulPose(Axis.YP.rotationDegrees(state.yaw()));
+		minecraft.gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+		poseStack.rotateDegrees(Axis.ZP, 180.0F);
+		poseStack.rotateDegrees(Axis.XP, -state.pitch());
+		poseStack.rotateDegrees(Axis.YP, state.yaw());
 		float center = state.size() / 2.0F;
 		poseStack.translate(-center, -center, -center);
 
@@ -141,16 +147,15 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 
 		RoomBlockGetter getter = new RoomBlockGetter(state.blocks(), state.size());
 		BlockStateModelSet modelSet = minecraft.getModelManager().getBlockStateModelSet();
-		FeatureRenderDispatcher featureRenderDispatcher = minecraft.gameRenderer.getFeatureRenderDispatcher();
-		SubmitNodeCollector collector = featureRenderDispatcher.getSubmitNodeStorage();
-		CapturingRenderState specialState = new CapturingRenderState();
+		MutableMesh cutoutMesh = Renderer.get().mutableMesh();
+		MutableMesh translucentMesh = Renderer.get().mutableMesh();
 		QuadEmitter emitter = Renderer.get().quadEmitter(quad -> {
-			VertexConsumer consumer = this.bufferSource.getBuffer(renderType(quad.chunkLayer()));
-			quad.buffer(OverlayTexture.NO_OVERLAY, poseStack.last(), consumer);
+			MutableMesh target = quad.chunkLayer() == ChunkSectionLayer.TRANSLUCENT ? translucentMesh : cutoutMesh;
+			target.emitter().copyFrom(quad).emit();
 		});
+		CapturingRenderState specialState = new CapturingRenderState();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		int size = state.size();
-		boolean anySubmitted = false;
 		BlockModelLighter.enableCaching();
 		try {
 			for (int y = 0; y < size; y++) {
@@ -177,17 +182,16 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 						}
 						BlockEntity blockEntity = blockEntities.get(index);
 						if (blockEntity != null) {
-							anySubmitted |= submitBlockEntity(dispatcher, blockEntity, poseStack, collector, camera, x, y, z);
+							submitBlockEntity(dispatcher, blockEntity, poseStack, collector, camera, x, y, z);
 							continue;
 						}
 						if (!modelShape) {
-							minecraft.blockModelResolver.update(specialState, blockState, DISPLAY_CONTEXT);
+							blockModelResolver().update(specialState, blockState, DISPLAY_CONTEXT);
 							if (specialState.special) {
 								poseStack.pushPose();
 								poseStack.translate(x, y, z);
 								specialState.submit(poseStack, collector, LIGHT, OverlayTexture.NO_OVERLAY, 0);
 								poseStack.popPose();
-								anySubmitted = true;
 							}
 						}
 					}
@@ -196,9 +200,18 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 		} finally {
 			BlockModelLighter.clearCache();
 		}
-		if (anySubmitted) {
-			featureRenderDispatcher.renderAllFeatures();
+		submitMesh(collector, poseStack, ChunkSectionLayerHelper.getMovingBlockRenderType(ChunkSectionLayer.CUTOUT), cutoutMesh.immutableCopy());
+		submitMesh(collector, poseStack, ChunkSectionLayerHelper.getMovingBlockRenderType(ChunkSectionLayer.TRANSLUCENT), translucentMesh.immutableCopy());
+	}
+
+	private static void submitMesh(SubmitNodeCollector collector, PoseStack poseStack, RenderType renderType, Mesh mesh) {
+		if (mesh.size() == 0) {
+			return;
 		}
+		collector.submitCustomGeometry(
+				poseStack,
+				renderType,
+				(pose, consumer) -> mesh.outputTo(Renderer.get().quadEmitter(quad -> quad.buffer(OverlayTexture.NO_OVERLAY, pose, consumer))));
 	}
 
 	private static Int2ObjectMap<@Nullable BlockEntity> blockEntities(
@@ -245,7 +258,7 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 			int y,
 			int z) {
 		dispatcher.prepare(Vec3.atCenterOf(blockEntity.getBlockPos()));
-		BlockEntityRenderState renderState = dispatcher.tryExtractRenderState(blockEntity, 0.0F, null);
+		BlockEntityRenderState renderState = dispatcher.tryExtractRenderState(blockEntity, 0.0F, null, false);
 		if (renderState == null) {
 			return false;
 		}
@@ -265,10 +278,6 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 	@Override
 	protected String getTextureLabel() {
 		return "voxel_room";
-	}
-
-	private static RenderType renderType(ChunkSectionLayer layer) {
-		return layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockSheet() : Sheets.cutoutBlockSheet();
 	}
 
 	private static ContentKey contentKey(VoxelRoomRenderState state) {
@@ -305,7 +314,7 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 
 		@Override
 		public CardinalLighting cardinalLighting() {
-			return FLAT_LIGHT;
+			return CardinalLighting.DEFAULT;
 		}
 
 		@Override

@@ -39,7 +39,7 @@ public abstract class ClientPacketListenerMixin {
 		if (this.levelLoadTracker == null) {
 			this.levelLoadTracker = new LevelLoadTracker();
 		}
-		this.levelLoadTracker.startClientLoad(player, level, Minecraft.getInstance().levelRenderer);
+		this.levelLoadTracker.startClientLoad(player, level);
 		ci.cancel();
 	}
 }

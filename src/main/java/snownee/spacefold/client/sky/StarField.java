@@ -1,7 +1,8 @@
 package snownee.spacefold.client.sky;
 
+import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -10,17 +11,17 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -42,43 +43,61 @@ public final class StarField {
 	private StarField() {
 	}
 
-	/**
-	 * @param clearColor 本趟绘制前清屏用的 ARGB 底色（深空色），保证目标纹理整体不透明
-	 */
-	public static void render(PoseStack poseStack, float starBrightness, int clearColor) {
+	public static void ensureBuilt() {
 		if (vertexBuffer == null) {
 			build();
 		}
+	}
+
+	/**
+	 * @param clearColor 本趟绘制前清屏用的 ARGB 底色（深空色），仅在自建 RenderPass（PIP）时使用
+	 */
+	public static void render(@Nullable RenderPass pass, PoseStack poseStack, float starBrightness, int clearColor) {
+		ensureBuilt();
 		Minecraft minecraft = Minecraft.getInstance();
 		Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
 		modelViewStack.pushMatrix();
 		modelViewStack.mul(poseStack.last().pose());
 		GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
 				.writeTransform(
-						modelViewStack,
+						new Matrix4f(modelViewStack),
 						new Vector4f(starBrightness, starBrightness, starBrightness, starBrightness),
 						new Vector3f(),
 						new Matrix4f());
+		if (pass != null) {
+			draw(pass, dynamicTransforms);
+			modelViewStack.popMatrix();
+			return;
+		}
 		GpuTextureView colorTexture = SkyTarget.color(minecraft);
 		GpuTextureView depthTexture = SkyTarget.depth(minecraft);
-		RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+		Vector4f clear = new Vector4f(
+				(clearColor >> 16 & 0xFF) / 255.0F,
+				(clearColor >> 8 & 0xFF) / 255.0F,
+				(clearColor & 0xFF) / 255.0F,
+				(clearColor >>> 24) / 255.0F);
 		try (RenderPass renderPass = RenderSystem.getDevice()
 				.createCommandEncoder()
-				.createRenderPass(() -> "SpaceFold stars", colorTexture, OptionalInt.of(clearColor), depthTexture, OptionalDouble.of(1.0))) {
-			renderPass.setPipeline(RenderPipelines.STARS);
-			RenderSystem.bindDefaultUniforms(renderPass);
-			renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-			renderPass.setVertexBuffer(0, vertexBuffer);
-			renderPass.setIndexBuffer(indexBuffer.getBuffer(indexCount), indexBuffer.type());
-			renderPass.drawIndexed(0, 0, indexCount, 1);
+				.createRenderPass(() -> "SpaceFold stars", colorTexture, Optional.of(clear), depthTexture, OptionalDouble.of(1.0))) {
+			draw(renderPass, dynamicTransforms);
 		}
 		modelViewStack.popMatrix();
+	}
+
+	private static void draw(RenderPass renderPass, GpuBufferSlice dynamicTransforms) {
+		RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.STARS));
+		RenderSystem.bindDefaultUniforms(renderPass);
+		renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+		renderPass.setVertexBuffer(0, Objects.requireNonNull(vertexBuffer).slice());
+		renderPass.setIndexBuffer(indexBuffer.getBuffer(indexCount), indexBuffer.type());
+		renderPass.drawIndexed(indexCount, 1, 0, 0, 0);
 	}
 
 	private static void build() {
 		RandomSource random = RandomSource.createThreadLocalInstance(10842L);
 		try (ByteBufferBuilder byteBufferBuilder = ByteBufferBuilder.exactlySized(DefaultVertexFormat.POSITION.getVertexSize() * STAR_COUNT * 4)) {
-			BufferBuilder bufferBuilder = new BufferBuilder(byteBufferBuilder, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+			BufferBuilder bufferBuilder = new BufferBuilder(byteBufferBuilder, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION);
 			for (int i = 0; i < STAR_COUNT; i++) {
 				float x = random.nextFloat() * 2.0F - 1.0F;
 				float y = random.nextFloat() * 2.0F - 1.0F;

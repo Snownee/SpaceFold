@@ -1,6 +1,5 @@
 package snownee.spacefold.block;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,18 +17,13 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class SimulationRedstoneBlock extends Block {
-	public static final MapCodec<SimulationRedstoneBlock> CODEC = simpleCodec(SimulationRedstoneBlock::new);
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
 	public SimulationRedstoneBlock(BlockBehaviour.Properties properties) {
-		super(properties.pushReaction(PushReaction.BLOCK));
+		super(properties.pushReaction(PushReaction.IMMOVEABLE));
 		registerDefaultState(defaultBlockState().setValue(POWERED, false));
 	}
 
-	@Override
-	protected MapCodec<? extends Block> codec() {
-		return CODEC;
-	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

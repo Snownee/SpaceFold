@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -279,11 +279,7 @@ public final class PaintAtlas {
 					level,
 					0,
 					x0,
-					y0,
-					width,
-					height,
-					0,
-					0);
+					y0);
 			if (image != physical) {
 				image.close();
 			}

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "spacefold:simulation_redstone"
+        "recipes": "spacefold:simulation_redstone"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

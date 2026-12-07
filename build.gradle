@@ -54,18 +54,16 @@ dependencies {
 
     implementation "maven.modrinth:cloth-config:${project.cloth_config_version}+fabric"
 
-    implementation "maven.modrinth:lychee:${project.lychee_version}+fabric"
-
     implementation "teamreborn:energy:${project.energy_version}"
     include "teamreborn:energy:${project.energy_version}"
 
-    implementation "maven.modrinth:joy-of-painting:26.1.2-1.0.0"
+    compileOnly "maven.modrinth:joy-of-painting:26.2-1.0.0"
     implementation "maven.modrinth:athena-ctm:${project.athena_version}"
 
     runtimeOnly "maven.modrinth:techreborn:${project.techreborn_version}"
-    runtimeOnly "maven.modrinth:orthocamera:0.1.10+26.1"
-    runtimeOnly "maven.modrinth:jei:29.43.0.107"
-    runtimeOnly "maven.modrinth:mezzconfig:H7JmEX05"
+    runtimeOnly "maven.modrinth:orthocamera:0.1.11+26.3"
+    runtimeOnly "maven.modrinth:jei:31.25.0.136"
+    runtimeOnly "maven.modrinth:mezzconfig:26GXFp06"
 //    runtimeOnly "maven.modrinth:distanthorizons:3.3.3-26.1.2"
 //    runtimeOnly "maven.modrinth:ok-zoomer:17.0.0-beta.6"
 }
@@ -112,8 +110,6 @@ publishMods {
         server = true
         accessToken = providers.environmentVariable("CURSE_TOKEN")
         minecraftVersions.add(minecraft_version)
-        minecraftVersions.add("26.1")
-        minecraftVersions.add("26.1.1")
         requires("fabric-api")
         requires("kiwi-fabric")
         requires("jade")
@@ -124,8 +120,6 @@ publishMods {
         projectId = "22Tuwa3i"
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         minecraftVersions.add(minecraft_version)
-        minecraftVersions.add("26.1")
-        minecraftVersions.add("26.1.1")
         requires("fabric-api")
         requires("kiwi")
         requires("jade")

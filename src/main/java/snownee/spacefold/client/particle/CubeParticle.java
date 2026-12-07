@@ -6,7 +6,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.util.Mth;
 
 public class CubeParticle extends Particle {
-	public static final ParticleRenderType RENDER_TYPE = new ParticleRenderType("spacefold:cube");
+	public static final ParticleRenderType RENDER_TYPE = new ParticleRenderType("spacefold:cube", "cube");
 
 	private static final float BASE_HALF_SIZE = 0.55F;
 	private static final float BREATH_AMPLITUDE = 0.15F;

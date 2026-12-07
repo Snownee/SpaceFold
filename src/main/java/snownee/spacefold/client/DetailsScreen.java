@@ -12,7 +12,7 @@ import org.joml.Matrix3x2f;
 import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
@@ -25,7 +25,9 @@ import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
+import net.minecraft.client.gui.components.tabs.MenuTabBar;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
+import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.screens.Screen;
@@ -164,10 +166,10 @@ public class DetailsScreen extends Screen {
 	@Override
 	protected void init() {
 		materialList = new MaterialList(minecraft, entries, showProgress);
-		tabNavigationBar = TabNavigationBar.builder(tabManager, width).addTabs(spaceTab, materialsTab).build();
+		tabNavigationBar = MenuTabBar.builder(tabManager, width).addTabs(spaceTab, materialsTab).build();
 		addWidget(tabNavigationBar);
 		addWidget(materialList);
-		tabNavigationBar.updateWidth(width);
+		tabNavigationBar.arrangeElements(width);
 		if (snapshotId == SimulationResult.NO_SNAPSHOT) {
 			tabNavigationBar.setTabActiveState(tabs.indexOf(spaceTab), false);
 			tabNavigationBar.selectTab(tabs.indexOf(materialsTab), false);
@@ -182,7 +184,7 @@ public class DetailsScreen extends Screen {
 	@Override
 	public void repositionElements() {
 		if (tabNavigationBar != null) {
-			tabNavigationBar.updateWidth(width);
+			tabNavigationBar.arrangeElements(width);
 		}
 		layoutContent();
 	}
@@ -1099,11 +1101,11 @@ public class DetailsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (showConfig() && event.button() == 0 && isOverConfig(event.x(), event.y())) {
+		if (showConfig() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && isOverConfig(event.x(), event.y())) {
 			KPacketSender.sendToServer(new CRepeaterConfigPacket(configSlot));
 			return true;
 		}
-		if (isSpaceTab() && event.button() == 0 && event.y() >= contentTop()) {
+		if (isSpaceTab() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.y() >= contentTop()) {
 			if (isFocusMode()) {
 				if (focusedNode != null && focusedNode.snapshotId() >= 0) {
 					yawDraggingId = focusedNode.snapshotId();
@@ -1342,6 +1344,11 @@ public class DetailsScreen extends Screen {
 
 		@Override
 		public void doLayout(ScreenRectangle screenRectangle) {
+		}
+
+		@Override
+		public net.minecraft.client.gui.layouts.Layout getLayout() {
+			return new FrameLayout();
 		}
 	}
 }

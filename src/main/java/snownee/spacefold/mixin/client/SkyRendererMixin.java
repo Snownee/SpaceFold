@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.commands.RenderPass;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -22,14 +23,14 @@ import snownee.spacefold.dim.RoomManager;
 @Mixin(SkyRenderer.class)
 public abstract class SkyRendererMixin {
 	@Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
-	private void spacefold$hideSun(float rainBrightness, PoseStack poseStack, CallbackInfo ci) {
+	private void spacefold$hideSun(RenderPass renderPass, float rainBrightness, PoseStack poseStack, CallbackInfo ci) {
 		if (spacefold$isRoomDimension()) {
 			ci.cancel();
 		}
 	}
 
 	@Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
-	private void spacefold$hideMoon(MoonPhase moonPhase, float rainBrightness, PoseStack poseStack, CallbackInfo ci) {
+	private void spacefold$hideMoon(RenderPass renderPass, MoonPhase moonPhase, float rainBrightness, PoseStack poseStack, CallbackInfo ci) {
 		if (spacefold$isRoomDimension()) {
 			ci.cancel();
 		}
@@ -44,6 +45,7 @@ public abstract class SkyRendererMixin {
 
 	@Inject(method = "renderSunMoonAndStars", at = @At("TAIL"))
 	private void spacefold$renderShootingStars(
+			RenderPass renderPass,
 			PoseStack poseStack,
 			float sunAngle,
 			float moonAngle,
@@ -56,13 +58,13 @@ public abstract class SkyRendererMixin {
 			return;
 		}
 		if (SpaceFoldClientConfig.roomFogVolume) {
-			FogVolume.render(poseStack, 1.0F);
+			FogVolume.render(renderPass, poseStack, 1.0F);
 		}
 		if (SpaceFoldClientConfig.roomShootingStars) {
 			poseStack.pushPose();
-			poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
-			poseStack.mulPose(Axis.XP.rotation(starAngle));
-			ShootingStars.render(poseStack, starBrightness);
+			poseStack.rotateDegrees(Axis.YP, -90.0F);
+			poseStack.rotate(Axis.XP, starAngle);
+			ShootingStars.render(renderPass, poseStack, starBrightness);
 			poseStack.popPose();
 		}
 	}
