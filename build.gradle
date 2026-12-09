@@ -46,24 +46,24 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 
     implementation annotationProcessor("maven.modrinth:kiwi:${project.kiwi_version}+fabric")
 
     implementation "maven.modrinth:jade:${project.jade_version}+fabric"
 
-    implementation "maven.modrinth:cloth-config:${project.cloth_config_version}+fabric"
+    compileOnly "maven.modrinth:cloth-config:${project.cloth_config_version}+fabric"
 
     implementation "teamreborn:energy:${project.energy_version}"
     include "teamreborn:energy:${project.energy_version}"
 
     compileOnly "maven.modrinth:joy-of-painting:26.2-1.0.0"
-    implementation "maven.modrinth:athena-ctm:${project.athena_version}"
+    compileOnly "maven.modrinth:athena-ctm:${project.athena_version}"
 
     runtimeOnly "maven.modrinth:techreborn:${project.techreborn_version}"
-    runtimeOnly "maven.modrinth:orthocamera:0.1.11+26.3"
-    runtimeOnly "maven.modrinth:jei:31.25.0.136"
-    runtimeOnly "maven.modrinth:mezzconfig:26GXFp06"
+//    runtimeOnly "maven.modrinth:orthocamera:0.1.11+26.3"
+//    runtimeOnly "maven.modrinth:jei:31.25.0.136"
+//    runtimeOnly "maven.modrinth:mezzconfig:26GXFp06"
 //    runtimeOnly "maven.modrinth:distanthorizons:3.3.3-26.1.2"
 //    runtimeOnly "maven.modrinth:ok-zoomer:17.0.0-beta.6"
 }

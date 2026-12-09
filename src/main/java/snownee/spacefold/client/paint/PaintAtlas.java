@@ -15,12 +15,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.core.BlockPos;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
 import snownee.spacefold.SpaceFold;
@@ -99,13 +99,10 @@ public final class PaintAtlas {
 	}
 
 	public void tick() {
-		AbstractTexture abstractTexture = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-		if (!(abstractTexture instanceof TextureAtlas atlas)) {
-			return;
-		}
+		TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
 		GpuTexture current;
 		try {
-			current = atlas.getTexture();
+			current = atlas.getTexture().texture();
 		} catch (IllegalStateException e) {
 			return;
 		}
@@ -275,11 +272,13 @@ public final class PaintAtlas {
 			NativeImage image = width == STRIDE && height == STRIDE ? physical : downsample(physical, width, height);
 			RenderSystem.getDevice().createCommandEncoder().writeToTexture(
 					Objects.requireNonNull(texture),
-					image,
+					image.getPixelBytes(),
 					level,
 					0,
 					x0,
-					y0);
+					y0,
+					image.getWidth(),
+					image.getHeight());
 			if (image != physical) {
 				image.close();
 			}

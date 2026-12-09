@@ -3,7 +3,6 @@ package snownee.spacefold.command;
 import java.util.Objects;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -12,6 +11,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -46,7 +46,7 @@ public final class ServerCommand {
 		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
 			root.then(Commands.literal("gen_rooms")
 					.requires(Commands.hasPermission(PERMISSION_CHECK))
-					.then(Commands.argument("n", IntegerArgumentType.integer(1, 256))
+					.then(Commands.argument("n", IntegerArgument.integer(1, 256))
 							.executes(ServerCommand::genRooms)));
 		}
 		dispatcher.register(root);
@@ -85,7 +85,7 @@ public final class ServerCommand {
 
 	private static int genRooms(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
-		int n = IntegerArgumentType.getInteger(context, "n");
+		int n = IntegerArgument.getInteger(context, "n");
 		ServerLevel plan = Objects.requireNonNull(player.level().getServer().getLevel(Plan.DIMENSION));
 		int room = RoomManager.createRoom(plan, player.getUUID());
 		RoomTreeGenerator.Result result = RoomTreeGenerator.generate(plan, room, n, player.getRandom());

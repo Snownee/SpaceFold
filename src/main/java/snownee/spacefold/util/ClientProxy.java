@@ -24,22 +24,19 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.data.models.model.ItemModelUtils;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.item.ItemModel;
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import snownee.kiwi.loader.ClientPlatform;
 import snownee.kiwi.loader.Platform;
 import snownee.spacefold.CoreModule;
 import snownee.spacefold.SpaceFold;
+import snownee.spacefold.client.ClientScreens;
 import snownee.spacefold.client.ClientSimulationTooltip;
 import snownee.spacefold.client.FacingCtmModel;
-import snownee.spacefold.client.FactoryRenderer;
 import snownee.spacefold.client.FactoryScreen;
 import snownee.spacefold.client.PreviewCache;
 import snownee.spacefold.client.RepeaterScreen;
@@ -67,10 +64,6 @@ import snownee.spacefold.dim.SimulationResult;
 
 public class ClientProxy implements ClientModInitializer {
 	public static final RenderStateDataKey<Unit> NO_BOB = RenderStateDataKey.create(() -> "no_bob");
-
-	public static void registerFactoryRenderer() {
-		ClientPlatform.registerBlockEntityRenderer(CoreModule.FACTORY_BE.getOrCreate(), FactoryRenderer::new);
-	}
 
 	private static void appendSimulationTooltip(ItemStack stack, Item.TooltipContext context, TooltipFlag flag, List<Component> lines) {
 		float progress = ViewDetailsKey.progress();
@@ -131,9 +124,9 @@ public class ClientProxy implements ClientModInitializer {
 		if (Platform.isModLoaded("athena")) {
 			FacingCtmModel.register();
 		}
-		MenuScreens.register(CoreModule.SIMULATOR_MENU.getOrCreate(), SimulatorScreen::new);
-		MenuScreens.register(CoreModule.FACTORY_MENU.getOrCreate(), FactoryScreen::new);
-		MenuScreens.register(CoreModule.REPEATER_MENU.getOrCreate(), RepeaterScreen::new);
+		ClientScreens.register(CoreModule.SIMULATOR_MENU.getOrCreate(), SimulatorScreen::new);
+		ClientScreens.register(CoreModule.FACTORY_MENU.getOrCreate(), FactoryScreen::new);
+		ClientScreens.register(CoreModule.REPEATER_MENU.getOrCreate(), RepeaterScreen::new);
 		ParticleProviderRegistry.getInstance().register(CoreModule.CUBE.getOrCreate(), new CubeParticleProvider());
 		ParticleProviderRegistry.getInstance().register(CoreModule.BEAM.getOrCreate(), new BeamParticleProvider());
 		ParticleGroupRegistry.register(CubeParticle.RENDER_TYPE, CubeParticleGroup::new);
@@ -158,7 +151,6 @@ public class ClientProxy implements ClientModInitializer {
 			VoxelRoomRenderer.clearCache();
 			PreviewCache.clear();
 		});
-		SpecialModelRenderers.ID_MAPPER.put(SpaceFold.id("repeater_paint"), RepeaterPaintSpecialRenderer.Unbaked.MAP_CODEC);
 		ModelLoadingPlugin.register(context -> {
 			context.modifyBlockModelOnLoad().register((model, ctx) -> {
 				if (ctx.state().is(CoreModule.REPEATER.get())) {

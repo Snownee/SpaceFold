@@ -17,7 +17,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import snownee.jade.gui.SmoothScrollableList;
 import snownee.kiwi.loader.Platform;
@@ -84,9 +83,9 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 	}
 
 	@Override
-	public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		tickSmoothScroll();
-		super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+		super.extractWidgetRenderState(graphics);
 	}
 
 	@Override
@@ -95,7 +94,7 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 	}
 
 	private static int withAlpha(int color, float alpha) {
-		int a = Math.round(((color >>> 24) & 0xFF) * Mth.clamp(alpha, 0.0F, 1.0F));
+		int a = Math.round(((color >>> 24) & 0xFF) * Math.clamp(alpha, 0.0F, 1.0F));
 		return (color & 0x00FFFFFF) | (a << 24);
 	}
 
@@ -119,7 +118,7 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float deltaTime) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 			float alpha = MaterialList.this.getAlpha();
 			if (cells.isEmpty()) {
 				Font font = Minecraft.getInstance().font;
@@ -136,7 +135,7 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 				cell.setX(getX() + i * CELL_WIDTH);
 				cell.setY(getY());
 				cell.setAlpha(alpha);
-				cell.extractRenderState(graphics, mouseX, mouseY, deltaTime);
+				cell.extractRenderState(graphics);
 			}
 		}
 	}
@@ -153,7 +152,9 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 		}
 
 		@Override
-		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+			int mouseX = graphics.mouseX();
+			int mouseY = graphics.mouseY();
 			int x = getX();
 			int y = getY();
 			Font font = Minecraft.getInstance().font;
@@ -165,7 +166,7 @@ public class MaterialList extends SmoothScrollableList<MaterialList.MaterialRow>
 			int iconY = y + (CELL_HEIGHT - ICON_SIZE) / 2;
 			int textX = iconX + ICON_SIZE + ICON_GAP;
 			int barWidth = x + CELL_WIDTH - CONTENT_PADDING - textX;
-			float iconScale = Mth.clamp(alpha, 0.0F, 1.0F);
+			float iconScale = Math.clamp(alpha, 0.0F, 1.0F);
 			if (iconScale > 0.01F) {
 				graphics.pose().pushMatrix();
 				graphics.pose().translate(iconX + ICON_SIZE / 2.0F, iconY + ICON_SIZE / 2.0F);

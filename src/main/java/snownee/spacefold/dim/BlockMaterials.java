@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -74,7 +75,7 @@ public final class BlockMaterials {
 		}
 		FluidState fluid = state.getFluidState();
 		if (fluid.isSource()) {
-			Item bucket = fluid.getType().getBucket();
+			Item bucket = BuiltInRegistries.ITEM.getValue(fluid.getType().getBucket());
 			if (bucket != Items.AIR) {
 				out.accept(ItemVariant.of(new ItemStack(bucket)), 1);
 			}

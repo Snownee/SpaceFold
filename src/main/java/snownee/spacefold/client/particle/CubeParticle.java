@@ -41,7 +41,7 @@ public class CubeParticle extends Particle {
 	public void extract(CubeParticleRenderState state, float partialTickTime) {
 		float t = this.age + partialTickTime;
 		float half = BASE_HALF_SIZE * (1.0F + BREATH_AMPLITUDE * Mth.sin(t * BREATH_SPEED));
-		float fade = Mth.clamp((this.lifetime - t) / FADE_TICKS, 0.0F, 1.0F);
+		float fade = Math.clamp((this.lifetime - t) / FADE_TICKS, 0.0F, 1.0F);
 		state.add(
 				Mth.lerp(partialTickTime, this.xo, this.x),
 				Mth.lerp(partialTickTime, this.yo, this.y),

@@ -16,12 +16,12 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -31,8 +31,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -55,19 +56,17 @@ public final class FogVolume {
 	/**
 	 * 自定义管线：POSITION_TEX_COLOR + 半透明混合、只测深度不写深度、不剔除 + 一张贴图。
 	 */
-	public static final RenderPipeline PIPELINE = RenderPipelines.register(
-			RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-					.withLocation(SpaceFold.id("pipeline/spacefold_fog"))
-					.withVertexShader("core/position_tex_color")
-					.withFragmentShader("core/position_tex_color")
-					.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-					.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-					.withCull(false)
-					.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
-					.withPrimitiveTopology(PrimitiveTopology.QUADS)
-					.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-					.build()
-	);
+	public static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withLocation(SpaceFold.id("pipeline/spacefold_fog"))
+			.withVertexShader("core/position_tex_color")
+			.withFragmentShader("core/position_tex_color")
+			.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+			.withCull(false)
+			.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+			.build();
 	private static final Identifier TEXTURE = SpaceFold.id("textures/environment/fog.png");
 	private static final Vector3f WORLD_UP = new Vector3f(0.0F, 1.0F, 0.0F);
 	/**
@@ -115,7 +114,7 @@ public final class FogVolume {
 	 */
 	private static @Nullable GpuBuffer vertexBuffer;
 	private static @Nullable GpuBuffer indexBuffer;
-	private static @Nullable AbstractTexture texture;
+	private static @Nullable TextureHandle texture;
 	private static boolean built;
 
 	private FogVolume() {
@@ -162,7 +161,7 @@ public final class FogVolume {
 		modelViewStack.rotateY(drift);
 		GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
 				.writeTransform(new Matrix4f(modelViewStack), new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), new Matrix4f());
-		AbstractTexture texture = Objects.requireNonNull(FogVolume.texture);
+		TextureHandle texture = Objects.requireNonNull(FogVolume.texture);
 
 		if (pass != null) {
 			draw(pass, dynamicTransforms, texture);
@@ -176,6 +175,7 @@ public final class FogVolume {
 						.createCommandEncoder()
 						.createRenderPass(
 								() -> "SpaceFold fog volume",
+								RenderPassLayouts.COLOR_DEPTH,
 								colorTexture,
 								Optional.empty(),
 								depthTexture,
@@ -185,11 +185,11 @@ public final class FogVolume {
 		modelViewStack.popMatrix();
 	}
 
-	private static void draw(RenderPass renderPass, GpuBufferSlice dynamicTransforms, AbstractTexture texture) {
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
+	private static void draw(RenderPass renderPass, GpuBufferSlice dynamicTransforms, TextureHandle texture) {
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, renderPass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-		renderPass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
+		renderPass.setUniform("Sampler0", texture.textureView(), texture.sampler());
 		renderPass.setVertexBuffer(0, Objects.requireNonNull(vertexBuffer).slice());
 		renderPass.setIndexBuffer(Objects.requireNonNull(indexBuffer), RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).type());
 		renderPass.drawIndexed(SPRITE_COUNT * 6, 1, 0, 0, 0);

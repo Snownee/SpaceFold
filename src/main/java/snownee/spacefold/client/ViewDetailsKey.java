@@ -9,7 +9,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -51,7 +50,7 @@ public final class ViewDetailsKey {
 		if (holdStart < 0 || !isDown()) {
 			return 0F;
 		}
-		return Mth.clamp((Util.getMillis() - holdStart) / (float) HOLD_MILLIS, 0F, 1F);
+		return Math.clamp((Util.getMillis() - holdStart) / (float) HOLD_MILLIS, 0F, 1F);
 	}
 
 	public static void tick(@Nullable Slot hoveredSlot) {

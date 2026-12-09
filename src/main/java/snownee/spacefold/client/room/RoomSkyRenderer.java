@@ -72,8 +72,8 @@ public class RoomSkyRenderer extends PictureInPictureRenderer<RoomSkyRenderState
 	}
 
 	private void renderSky(RoomSkyRenderState state) {
-		float progress = Mth.clamp(state.progress(), 0.0F, 1.0F);
-		float fovProgress = Mth.clamp(state.fovProgress(), 0.0F, 1.0F);
+		float progress = Math.clamp(state.progress(), 0.0F, 1.0F);
+		float fovProgress = Math.clamp(state.fovProgress(), 0.0F, 1.0F);
 		int width = state.x1() - state.x0();
 		int height = state.y1() - state.y0();
 		float fov = Mth.lerp(fovProgress, FOV_ENTER, FOV_REST);

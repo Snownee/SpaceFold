@@ -5,7 +5,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -33,13 +32,6 @@ public abstract class SkyRendererMixin {
 	private void spacefold$hideMoon(RenderPass renderPass, MoonPhase moonPhase, float rainBrightness, PoseStack poseStack, CallbackInfo ci) {
 		if (spacefold$isRoomDimension()) {
 			ci.cancel();
-		}
-	}
-
-	@Inject(method = "shouldRenderDarkDisc", at = @At("HEAD"), cancellable = true)
-	private void spacefold$hideDarkDisc(float deltaPartialTick, ClientLevel level, CallbackInfoReturnable<Boolean> cir) {
-		if (RoomManager.isRoomDimension(level)) {
-			cir.setReturnValue(false);
 		}
 	}
 

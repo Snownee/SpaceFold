@@ -21,11 +21,13 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
@@ -211,7 +213,13 @@ public final class ShootingStars {
 					GpuTextureView depthTexture = SkyTarget.depth(minecraft);
 					try (RenderPass renderPass = RenderSystem.getDevice()
 							.createCommandEncoder()
-							.createRenderPass(() -> "SpaceFold shooting stars", colorTexture, Optional.empty(), depthTexture, OptionalDouble.empty())) {
+							.createRenderPass(
+									() -> "SpaceFold shooting stars",
+									RenderPassLayouts.COLOR_DEPTH,
+									colorTexture,
+									Optional.empty(),
+									depthTexture,
+									OptionalDouble.empty())) {
 						draw(renderPass, dynamicTransforms, vertices, quadCount);
 					}
 				} finally {
@@ -224,7 +232,9 @@ public final class ShootingStars {
 	private static void draw(RenderPass renderPass, GpuBufferSlice dynamicTransforms, GpuBufferSlice vertices, int quadCount) {
 		// SUNRISE_SUNSET：POSITION_COLOR + TRIANGLE_FAN + 半透明混合、无深度状态，
 		// 正好用于顶点色渐隐的流星；TRIANGLE_FAN 每颗独立 draw。
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SUNRISE_SUNSET));
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(
+				RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SUNRISE_SUNSET)),
+				renderPass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 		renderPass.setVertexBuffer(0, vertices);
@@ -235,8 +245,8 @@ public final class ShootingStars {
 
 	/** 生命周期包络：开头 FADE_FRACTION 淡入、结尾 FADE_FRACTION 淡出，中间保持 1；用 smoothstep 平滑。 */
 	private static float fadeAlpha(float life) {
-		float fadeIn = Mth.clamp(life / FADE_FRACTION, 0.0F, 1.0F);
-		float fadeOut = Mth.clamp((1.0F - life) / FADE_FRACTION, 0.0F, 1.0F);
+		float fadeIn = Math.clamp(life / FADE_FRACTION, 0.0F, 1.0F);
+		float fadeOut = Math.clamp((1.0F - life) / FADE_FRACTION, 0.0F, 1.0F);
 		float t = Math.min(fadeIn, fadeOut);
 		return t * t * (3.0F - 2.0F * t);
 	}

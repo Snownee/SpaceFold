@@ -20,6 +20,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
@@ -73,7 +74,7 @@ public class RepeaterContainer implements Container {
 			if (rate <= 0) {
 				continue;
 			}
-			Item bucket = entry.getKey().getFluid().getBucket();
+			Item bucket = BuiltInRegistries.ITEM.getValue(entry.getKey().getFluid().getBucket());
 			if (bucket == Items.AIR) {
 				continue;
 			}

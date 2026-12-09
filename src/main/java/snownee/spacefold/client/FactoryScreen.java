@@ -8,13 +8,16 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import snownee.spacefold.SpaceFold;
 import snownee.spacefold.SpaceFoldConfig;
@@ -44,11 +47,11 @@ public class FactoryScreen extends AbstractContainerScreen<FactoryMenu> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		graphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
 		graphics.blit(
-				RenderPipelines.GUI_TEXTURED,
+				GuiPipeline.TEXTURED,
 				TEXTURE,
 				leftPos + menu.getSlot(0).x - 8,
 				topPos + menu.getSlot(0).y - 8,
@@ -58,11 +61,11 @@ public class FactoryScreen extends AbstractContainerScreen<FactoryMenu> {
 				32,
 				256,
 				256);
-		float progress = Mth.clamp(menu.progress() / (float) SpaceFoldConfig.factoryDurationTicks, 0.0F, 1.0F);
+		float progress = Math.clamp(menu.progress() / (float) SpaceFoldConfig.factoryDurationTicks, 0.0F, 1.0F);
 		if (progress > 0.0F) {
 			int progressHeight = (int) (progress * 32.0F);
 			graphics.blit(
-					RenderPipelines.GUI_TEXTURED,
+					GuiPipeline.TEXTURED,
 					TEXTURE,
 					leftPos + menu.getSlot(0).x - 8,
 					topPos + menu.getSlot(0).y - 8 + 32 - progressHeight,
@@ -85,12 +88,19 @@ public class FactoryScreen extends AbstractContainerScreen<FactoryMenu> {
 	}
 
 	@Override
-	protected List<Component> getTooltipFromContainerItem(ItemStack itemStack) {
-		List<Component> lines = new ArrayList<>(super.getTooltipFromContainerItem(itemStack));
-		if (hoveredSlot != null && hoveredSlot.index == FactoryBlockEntity.TEMPLATE_SLOT &&
-				menu.errorCode() != FactoryBlockEntity.ERROR_NONE) {
+	protected void updateSlotWidgets() {
+		List<SlotWidget> widgets = new ArrayList<>(menu.slots.size());
+		for (Slot slot : menu.slots) {
+			widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, this::createSlotTooltip));
+		}
+		setSlotWidgets(widgets);
+	}
+
+	private Tooltip createSlotTooltip(Slot slot, ItemStack itemStack) {
+		List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, itemStack));
+		if (slot.index == FactoryBlockEntity.TEMPLATE_SLOT && menu.errorCode() != FactoryBlockEntity.ERROR_NONE) {
 			lines.add(Component.translatable(errorKey(menu.errorCode())).withStyle(ChatFormatting.RED));
 		}
-		return lines;
+		return Tooltip.createForItem(lines, itemStack);
 	}
 }

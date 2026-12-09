@@ -49,7 +49,6 @@ import snownee.spacefold.particle.BeamParticleType;
 import snownee.spacefold.particle.CubeParticleOptions;
 import snownee.spacefold.particle.CubeParticleType;
 import snownee.spacefold.recipe.SimulationSlotDisplay;
-import snownee.spacefold.util.ClientProxy;
 import team.reborn.energy.api.EnergyStorage;
 
 @KiwiModule(modId = SpaceFold.ID)
@@ -131,13 +130,6 @@ public final class CoreModule extends AbstractModule {
 	public static final KiwiGO<SlotDisplay.Type<SimulationSlotDisplay>> SIMULATION_DISPLAY = go(
 			() -> SimulationSlotDisplay.TYPE,
 			Registries.SLOT_DISPLAY);
-
-	@Override
-	protected void addEntries() {
-		if (Platform.isPhysicalClient()) {
-			ClientProxy.registerFactoryRenderer();
-		}
-	}
 
 	@Override
 	protected void init(InitEvent event) {

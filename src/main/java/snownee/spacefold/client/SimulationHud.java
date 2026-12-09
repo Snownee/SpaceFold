@@ -63,7 +63,7 @@ public class SimulationHud implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		SSimulationRatesPacket packet = snapshot;
 		if (packet == null || packet.progress() < 0) {
 			return;

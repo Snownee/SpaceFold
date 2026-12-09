@@ -39,7 +39,7 @@ public class FactoryMenu extends AbstractContainerMenu {
 		super(CoreModule.FACTORY_MENU.get(), containerId);
 		this.container = container;
 		this.data = data;
-		addSlot(new FactorySlot(container, FactoryBlockEntity.TEMPLATE_SLOT, 80, 35));
+		addSlot(new FactorySlot(container, FactoryBlockEntity.TEMPLATE_SLOT, 80, 35, Slot.Section.INPUT));
 		addStandardInventorySlots(inventory, 8, 84);
 		addDataSlots(data);
 	}

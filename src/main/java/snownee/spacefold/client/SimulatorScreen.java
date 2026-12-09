@@ -84,7 +84,7 @@ public class SimulatorScreen extends Screen implements MenuAccess<SimulatorMenu>
 						_ -> pinRotation())
 				.bounds(0, 0, 56, 16)
 				.build());
-		pinButton.visible = false;
+		pinButton.setVisible(false);
 		if (lastResult == null) {
 			lastResult = PENDING_RESULTS.remove(menu.containerId);
 		}
@@ -100,8 +100,8 @@ public class SimulatorScreen extends Screen implements MenuAccess<SimulatorMenu>
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		drawPreview(graphics);
 		int titleWidth = this.font.width(this.title);
 		graphics.text(this.font, this.title, (this.width - titleWidth) / 2, buttonsY - 16, TITLE_COLOR, true);
@@ -192,7 +192,7 @@ public class SimulatorScreen extends Screen implements MenuAccess<SimulatorMenu>
 			previewYaw = snapshotId >= 0 ? PreviewCache.getYaw(snapshotId) : PreviewCache.DEFAULT_YAW;
 		}
 		boolean changed = snapshotId >= 0 && Math.abs(Mth.wrapDegrees(previewYaw - PreviewCache.getYaw(snapshotId))) > 0.5F;
-		pinButton.visible = changed;
+		pinButton.setVisible(changed);
 		pinButton.active = changed;
 		if (changed) {
 			pinButton.setX(previewX() + (PREVIEW - pinButton.getWidth()) / 2);

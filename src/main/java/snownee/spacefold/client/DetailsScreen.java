@@ -12,13 +12,13 @@ import org.joml.Matrix3x2f;
 import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.TabButton;
 import net.minecraft.client.gui.components.WidgetSprites;
@@ -34,8 +34,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
@@ -108,8 +107,8 @@ public class DetailsScreen extends Screen {
 	private final boolean showProgress;
 	private final int snapshotId;
 	private final long openedAt = Util.getMillis();
-	private final Tab spaceTab = new SimpleTab(Component.translatable("gui.spacefold.details.space"));
-	private final Tab materialsTab = new SimpleTab(Component.translatable("gui.spacefold.details.materials"));
+	private final SimpleTab spaceTab = new SimpleTab(Component.translatable("gui.spacefold.details.space"));
+	private final SimpleTab materialsTab = new SimpleTab(Component.translatable("gui.spacefold.details.materials"));
 	private final List<Tab> tabs = List.of(spaceTab, materialsTab);
 	private final TabManager tabManager = new TabManager(
 			this::addRenderableWidget, this::removeWidget, tab -> lastTabIndex = tabs.indexOf(tab), tab -> {
@@ -166,7 +165,10 @@ public class DetailsScreen extends Screen {
 	@Override
 	protected void init() {
 		materialList = new MaterialList(minecraft, entries, showProgress);
-		tabNavigationBar = MenuTabBar.builder(tabManager, width).addTabs(spaceTab, materialsTab).build();
+		tabNavigationBar = MenuTabBar.builder(tabManager, width)
+				.addTab(spaceTab.title(), spaceTab)
+				.addTab(materialsTab.title(), materialsTab)
+				.build();
 		addWidget(tabNavigationBar);
 		addWidget(materialList);
 		tabNavigationBar.arrangeElements(width);
@@ -177,7 +179,7 @@ public class DetailsScreen extends Screen {
 			tabNavigationBar.selectTab(lastTabIndex, false);
 		}
 		materialsVisible = isMaterialsTab();
-		materialList.visible = materialsVisible;
+		materialList.setVisible(materialsVisible);
 		layoutContent();
 	}
 
@@ -208,7 +210,7 @@ public class DetailsScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
 		graphics.guiRenderState.addPicturesInPictureState(new RoomSkyRenderState(
 				0,
 				0,
@@ -222,8 +224,10 @@ public class DetailsScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		updateZoom();
 		hoveredNode = null;
 		boolean materials = isMaterialsTab();
@@ -234,11 +238,11 @@ public class DetailsScreen extends Screen {
 					clearFocus();
 				}
 			}
-			materialList.visible = materials;
+			materialList.setVisible(materials);
 			materialList.setAlpha(uiProgress());
 		}
 		if (materials) {
-			renderMaterials(graphics, mouseX, mouseY, partialTick);
+			renderMaterials(graphics);
 		} else {
 			updateFocus();
 			updateCamera();
@@ -280,9 +284,9 @@ public class DetailsScreen extends Screen {
 		TabButton first = buttons.get(0);
 		TabButton last = buttons.get(buttons.size() - 1);
 		int separatorY = first.getY() + first.getHeight() - 2;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.HEADER_SEPARATOR, 0, separatorY, 0.0F, 0.0F, first.getX(), 2, 32, 2, color);
+		graphics.blit(GuiPipeline.TEXTURED, Screen.HEADER_SEPARATOR, 0, separatorY, 0.0F, 0.0F, first.getX(), 2, 32, 2, color);
 		graphics.blit(
-				RenderPipelines.GUI_TEXTURED,
+				GuiPipeline.TEXTURED,
 				Screen.HEADER_SEPARATOR,
 				last.getRight(),
 				separatorY,
@@ -299,7 +303,7 @@ public class DetailsScreen extends Screen {
 					(mouseX >= button.getX() && mouseX < button.getRight() && mouseY >= button.getY() && mouseY < button.getBottom());
 			int buttonColor = button.isActive() ? color : withAlpha(MUTED_COLOR, p);
 			graphics.blitSprite(
-					RenderPipelines.GUI_TEXTURED,
+					GuiPipeline.TEXTURED,
 					TAB_SPRITES.get(selected, highlighted),
 					button.getX(),
 					button.getY(),
@@ -364,7 +368,7 @@ public class DetailsScreen extends Screen {
 			return;
 		}
 		if (focusZoomActive && isFocusMode() && focusedNode != null) {
-			double dt = Mth.clamp(elapsed / 1000.0, 0.0, 0.05);
+			double dt = Math.clamp(elapsed / 1000.0, 0.0, 0.05);
 			double c = 2.0 * Math.sqrt(CAM_SPRING);
 			zoomVelocity += (CAM_SPRING * (targetZoom - zoom) - c * zoomVelocity) * dt;
 			zoom += (float) (zoomVelocity * dt);
@@ -415,7 +419,7 @@ public class DetailsScreen extends Screen {
 			return;
 		}
 		long now = Util.getMillis();
-		double dt = Mth.clamp((now - camUpdatedAt) / 1000.0, 0.0, 0.05);
+		double dt = Math.clamp((now - camUpdatedAt) / 1000.0, 0.0, 0.05);
 		camUpdatedAt = now;
 		if (dt <= 0.0) {
 			return;
@@ -486,8 +490,8 @@ public class DetailsScreen extends Screen {
 			maxY = Math.max(maxY, node.y());
 		}
 		double margin = pullLayout();
-		clampedX = Mth.clamp(x, minX - margin, maxX + margin);
-		clampedY = Mth.clamp(y, minY - margin, maxY + margin);
+		clampedX = Math.clamp(x, minX - margin, maxX + margin);
+		clampedY = Math.clamp(y, minY - margin, maxY + margin);
 	}
 
 	private RadialGraphLayout.@Nullable Node nearestNode(double x, double y) {
@@ -694,13 +698,13 @@ public class DetailsScreen extends Screen {
 		float width = size + NODE_BACKGROUND_MARGIN * 2.0F;
 		float height = size + NODE_BACKGROUND_MARGIN * 2.0F;
 		int color = withAlpha(0xFFFFFFFF, alpha);
-		blitSprite(graphics, RenderPipelines.GUI_TEXTURED, getBackgroundSprite(sprite), x, y, width, height, color);
-		blitSprite(graphics, RenderPipelines.GUI_TEXTURED, getFrameSprite(sprite), x, y, width, height, color);
+		blitSprite(graphics, GuiPipeline.TEXTURED, getBackgroundSprite(sprite), x, y, width, height, color);
+		blitSprite(graphics, GuiPipeline.TEXTURED, getFrameSprite(sprite), x, y, width, height, color);
 	}
 
 	private static void blitSprite(
 			GuiGraphicsExtractor graphics,
-			RenderPipeline pipeline,
+			GuiPipeline pipeline,
 			Identifier spriteId,
 			float x0,
 			float y0,
@@ -736,7 +740,7 @@ public class DetailsScreen extends Screen {
 
 	private static void blitNineSlicedSprite(
 			GuiGraphicsExtractor graphics,
-			RenderPipeline pipeline,
+			GuiPipeline pipeline,
 			TextureAtlasSprite sprite,
 			GuiSpriteScaling.NineSlice nineSlice,
 			float x,
@@ -898,7 +902,7 @@ public class DetailsScreen extends Screen {
 
 	private static void blitSprite(
 			GuiGraphicsExtractor graphics,
-			RenderPipeline pipeline,
+			GuiPipeline pipeline,
 			TextureAtlasSprite sprite,
 			float x0,
 			float y0,
@@ -912,10 +916,10 @@ public class DetailsScreen extends Screen {
 		if (x0 == x1 || y0 == y1) {
 			return;
 		}
-		AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(sprite.atlasLocation());
+		TextureHandle texture = Minecraft.getInstance().getTextureManager().getTexture(sprite.atlasLocation());
 		graphics.guiRenderState.addGuiElement(new FloatBlitRenderState(
 				pipeline,
-				TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler()),
+				TextureSetup.singleTexture(texture.textureView(), texture.sampler()),
 				new Matrix3x2f(graphics.pose()),
 				x0,
 				y0,
@@ -1093,9 +1097,9 @@ public class DetailsScreen extends Screen {
 		}
 	}
 
-	private void renderMaterials(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	private void renderMaterials(GuiGraphicsExtractor graphics) {
 		if (materialList != null) {
-			materialList.extractRenderState(graphics, mouseX, mouseY, partialTick);
+			materialList.extractRenderState(graphics);
 		}
 	}
 
@@ -1219,7 +1223,7 @@ public class DetailsScreen extends Screen {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		if (isSpaceTab() && scrollY != 0.0) {
 			focusZoomActive = false;
-			float newTarget = Mth.clamp(targetZoom * (float) Math.exp(scrollY * ZOOM_SPEED), MIN_ZOOM, MAX_ZOOM);
+			float newTarget = Math.clamp(targetZoom * (float) Math.exp(scrollY * ZOOM_SPEED), MIN_ZOOM, MAX_ZOOM);
 			if (scrollY > 0.0 && targetZoom < FOCUS_ZOOM && newTarget >= FOCUS_ZOOM && !canCaptureFocus()) {
 				nudgeCameraTowards(x, y);
 				return true;
@@ -1277,7 +1281,7 @@ public class DetailsScreen extends Screen {
 
 	private float progress() {
 		long from = closing ? closingAt : openedAt;
-		float t = Mth.clamp((Util.getMillis() - from) / (float) ANIMATION_MS, 0.0F, 1.0F);
+		float t = Math.clamp((Util.getMillis() - from) / (float) ANIMATION_MS, 0.0F, 1.0F);
 		float eased = easeOutCubic(t);
 		return closing ? closeStartProgress * (1.0F - eased) : eased;
 	}
@@ -1286,7 +1290,7 @@ public class DetailsScreen extends Screen {
 	 * UI 元素用的进度：在天空进度基础上延后 {@link #UI_DELAY} 再出现；退场因进度反向，即先于天空退去。
 	 */
 	private float uiProgress() {
-		float t = Mth.clamp((progress() - UI_DELAY) / (1.0F - UI_DELAY), 0.0F, 1.0F);
+		float t = Math.clamp((progress() - UI_DELAY) / (1.0F - UI_DELAY), 0.0F, 1.0F);
 		return easeOutCubic(t);
 	}
 
@@ -1295,10 +1299,10 @@ public class DetailsScreen extends Screen {
 	 */
 	private float fovProgress() {
 		if (closing) {
-			float t = Mth.clamp((Util.getMillis() - closingAt) / (float) ANIMATION_MS, 0.0F, 1.0F);
+			float t = Math.clamp((Util.getMillis() - closingAt) / (float) ANIMATION_MS, 0.0F, 1.0F);
 			return closeStartFov * (1.0F - easeOutCubic(t));
 		}
-		float t = Mth.clamp((Util.getMillis() - openedAt) / (float) FOV_ANIMATION_MS, 0.0F, 1.0F);
+		float t = Math.clamp((Util.getMillis() - openedAt) / (float) FOV_ANIMATION_MS, 0.0F, 1.0F);
 		return easeOutQuint(t);
 	}
 
@@ -1313,7 +1317,7 @@ public class DetailsScreen extends Screen {
 	}
 
 	private static int withAlpha(int color, float alpha) {
-		int a = Math.round(((color >>> 24) & 0xFF) * Mth.clamp(alpha, 0.0F, 1.0F));
+		int a = Math.round(((color >>> 24) & 0xFF) * Math.clamp(alpha, 0.0F, 1.0F));
 		return (color & 0x00FFFFFF) | (a << 24);
 	}
 
@@ -1328,11 +1332,6 @@ public class DetailsScreen extends Screen {
 	}
 
 	private record SimpleTab(Component title) implements Tab {
-		@Override
-		public Component getTabTitle() {
-			return title;
-		}
-
 		@Override
 		public Component getTabExtraNarration() {
 			return CommonComponents.EMPTY;

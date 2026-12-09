@@ -14,15 +14,18 @@
 	"client": [
 		"client.AbstractContainerScreenMixin",
 		"client.AbstractScrollAreaMixin",
+		"client.BlockEntityRenderersMixin",
 		"client.ClientPacketListenerMixin",
 		"client.EntityRendererMixin",
 		"client.ItemStackMixin",
 		"client.ItemEntityRendererMixin",
 		"client.LevelRendererMixin",
 		"client.LocalPlayerMixin",
+		"client.MenuScreensMixin",
 		"client.MultiPlayerGameModeMixin",
 		"client.PictureInPictureRendererAccessor",
 		"client.SkyRendererMixin",
+		"client.SpecialModelRenderersMixin",
 		"client.TextureAtlasSpriteInvoker"
 	],
 	"injectors": {

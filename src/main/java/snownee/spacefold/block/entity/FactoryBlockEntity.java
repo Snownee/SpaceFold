@@ -151,7 +151,7 @@ public class FactoryBlockEntity extends ModBlockEntity implements Container {
 				level.playSound(
 						null,
 						getBlockPos(),
-						SoundEvents.AMETHYST_CLUSTER_PLACE,
+						SoundEvents.AMETHYST_CLUSTER.placeSound().orElseThrow().value(),
 						SoundSource.BLOCKS,
 						1.0F,
 						0.9F + level.getRandom().nextFloat() * 0.2F);

@@ -42,8 +42,8 @@ public class RepeaterMenu extends AbstractContainerMenu {
 			for (int col = 0; col < COLUMNS; col++) {
 				int index = row * COLUMNS + col;
 				Slot slot = RepeaterContainer.isSign(index)
-						? new ReadOnlySlot(container, index, 8 + col * 18, 18 + row * 18)
-						: new Slot(container, index, 8 + col * 18, 18 + row * 18);
+						? new ReadOnlySlot(container, index, 8 + col * 18, 18 + row * 18, section(index))
+						: new Slot(container, index, 8 + col * 18, 18 + row * 18, section(index));
 				addSlot(slot);
 			}
 		}
@@ -81,9 +81,19 @@ public class RepeaterMenu extends AbstractContainerMenu {
 		return container.stillValid(player);
 	}
 
+	private static Slot.Section section(int index) {
+		if (index < OUTPUT_SIGN) {
+			return Slot.Section.INPUT;
+		}
+		if (index < MATERIAL_SIGN) {
+			return Slot.Section.RESULT;
+		}
+		return Slot.Section.CONTAINER;
+	}
+
 	private static class ReadOnlySlot extends Slot {
-		private ReadOnlySlot(RepeaterContainer container, int slot, int x, int y) {
-			super(container, slot, x, y);
+		private ReadOnlySlot(RepeaterContainer container, int slot, int x, int y, Slot.Section section) {
+			super(container, slot, x, y, section);
 		}
 
 		@Override

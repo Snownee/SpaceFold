@@ -25,7 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.fabricmc.fabric.api.client.renderer.v1.render.ChunkSectionLayerHelper;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -45,7 +45,6 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.DryFoliageColor;
@@ -98,11 +97,11 @@ public class VoxelRoomRenderer extends PictureInPictureRenderer<VoxelRoomRenderS
 
 	@Override
 	protected void blitTexture(VoxelRoomRenderState state, GuiRenderState guiRenderState) {
-		int a = Mth.clamp(Math.round(state.alpha() * 255.0F), 0, 255);
+		int a = Math.clamp(Math.round(state.alpha() * 255.0F), 0, 255);
 		int color = (a << 24) | (a << 16) | (a << 8) | a;
 		GpuTextureView textureView = Objects.requireNonNull(((PictureInPictureRendererAccessor) this).spacefold$textureView());
 		guiRenderState.addBlitToCurrentLayer(new BlitRenderState(
-				RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+				GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA,
 				TextureSetup.singleTexture(textureView, RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST)),
 				state.pose(),
 				state.x0(),

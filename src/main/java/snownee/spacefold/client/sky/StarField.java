@@ -24,7 +24,9 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
@@ -78,7 +80,13 @@ public final class StarField {
 				(clearColor >>> 24) / 255.0F);
 		try (RenderPass renderPass = RenderSystem.getDevice()
 				.createCommandEncoder()
-				.createRenderPass(() -> "SpaceFold stars", colorTexture, Optional.of(clear), depthTexture, OptionalDouble.of(1.0))) {
+				.createRenderPass(
+						() -> "SpaceFold stars",
+						RenderPassLayouts.COLOR_DEPTH,
+						colorTexture,
+						Optional.of(clear),
+						depthTexture,
+						OptionalDouble.of(1.0))) {
 			draw(renderPass, dynamicTransforms);
 		}
 		modelViewStack.popMatrix();
@@ -86,7 +94,9 @@ public final class StarField {
 
 	private static void draw(RenderPass renderPass, GpuBufferSlice dynamicTransforms) {
 		RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.STARS));
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(
+				RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.STARS)),
+				renderPass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 		renderPass.setVertexBuffer(0, Objects.requireNonNull(vertexBuffer).slice());

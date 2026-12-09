@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import snownee.spacefold.client.SimulationTooltip.Entry;
@@ -150,7 +150,7 @@ public class ClientSimulationTooltip implements ClientTooltipComponent {
 				.get(fluid.getFluid().defaultFluidState());
 		TextureAtlasSprite sprite = model.stillMaterial().sprite();
 		int color = FluidVariantRendering.getColor(fluid);
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 16, 16, color);
+		graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16, color);
 	}
 
 	private static void drawAmount(GuiGraphicsExtractor graphics, Font font, int x, int y, String text) {

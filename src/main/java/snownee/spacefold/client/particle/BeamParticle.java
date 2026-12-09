@@ -46,14 +46,14 @@ public class BeamParticle extends Particle {
 	}
 
 	public void extract(BeamParticleRenderState state, float partialTickTime) {
-		float life = Mth.clamp((this.age + partialTickTime) / this.lifetime, 0.0F, 1.0F);
+		float life = Math.clamp((this.age + partialTickTime) / this.lifetime, 0.0F, 1.0F);
 		float alpha = BASE_ALPHA * fadeAlpha(life);
 		Vec3 delta = this.to.subtract(this.from);
 		float total = (float) delta.length();
 		Vec3 dir = total < 1.0E-4 ? Vec3.ZERO : delta.scale(1.0 / total);
 		float tailDist = total * easeInCubic(life);
 		float length = total * TRAIL_LENGTH_FRACTION * Mth.sin(Mth.PI * life * 0.75F);
-		length = Mth.clamp(length, 0.0F, total - tailDist);
+		length = Math.clamp(length, 0.0F, total - tailDist);
 		Vec3 tail = this.from.add(dir.scale(tailDist));
 		Vec3 head = this.from.add(dir.scale(tailDist + length));
 		state.animationTime = this.level.getGameTime() + partialTickTime;
@@ -65,8 +65,8 @@ public class BeamParticle extends Particle {
 	}
 
 	private static float fadeAlpha(float life) {
-		float fadeIn = Mth.clamp(life / FADE_FRACTION, 0.0F, 1.0F);
-		float fadeOut = Mth.clamp((1.0F - life) / FADE_FRACTION, 0.8F, 1.0F);
+		float fadeIn = Math.clamp(life / FADE_FRACTION, 0.0F, 1.0F);
+		float fadeOut = Math.clamp((1.0F - life) / FADE_FRACTION, 0.8F, 1.0F);
 		float t = Math.min(fadeIn, fadeOut);
 		return t * t * (3.0F - 2.0F * t);
 	}
